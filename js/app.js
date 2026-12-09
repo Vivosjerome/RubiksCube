@@ -1,0 +1,578 @@
+/* Application : navigation, écrans, progression, révision, chrono */
+(function () {
+  'use strict';
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const view = $('#view'), overlay = $('#overlay');
+
+  /* ---------- Stockage ---------- */
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem('cfop.' + k)); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('cfop.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  const status = store.get('status', {});   // id -> 0/1/2
+  const algSel = store.get('algSel', {});   // id -> index
+  const stats = store.get('stats', {});     // id -> {h, m}
+  const settings = store.get('settings', { speed: 1, insp: false });
+  const saveStatus = () => store.set('status', status);
+
+  /* ---------- Données ---------- */
+  const EO = [
+    { id: 'eo-dot', set: 'oll', name: 'Point', group: '2-look : orienter les arêtes', algs: ["F R U R' U' F' f R U R' U' f'"], edgesOnly: true },
+    { id: 'eo-l', set: 'oll', name: 'Petit L', group: '2-look : orienter les arêtes', algs: ["f R U R' U' f'"], edgesOnly: true },
+    { id: 'eo-line', set: 'oll', name: 'Ligne', group: '2-look : orienter les arêtes', algs: ["F R U R' U' F'"], edgesOnly: true }
+  ];
+  const SETS = {
+    f2l: { name: 'F2L', full: 'First Two Layers', list: F2L, desc: 'Paire coin + arête insérée dans son emplacement' },
+    oll: { name: 'OLL', full: 'Orientation of the Last Layer', list: ALGS.OLL, desc: 'Rendre toute la face du haut jaune' },
+    pll: { name: 'PLL', full: 'Permutation of the Last Layer', list: ALGS.PLL, desc: 'Placer les pièces de la dernière couche' }
+  };
+  const BYID = {};
+  [...F2L, ...ALGS.OLL, ...ALGS.PLL, ...EO].forEach(c => { BYID[c.id] = c; });
+  const curAlg = cs => cs.algs[Math.min(algSel[cs.id] || 0, cs.algs.length - 1)];
+  const playAlg = (cs, alg) => R3.withAUF(alg || curAlg(cs), cs.set);
+
+  const diagCache = {};
+  function diag(cs, alg) {
+    alg = alg || curAlg(cs);
+    const k = cs.id + '|' + alg;
+    if (!diagCache[k]) {
+      diagCache[k] = cs.edgesOnly ? R3.llSVG(alg, 'oll', { edgesOnly: true }) : R3.diagram(cs, alg);
+    }
+    return diagCache[k];
+  }
+
+  /* ---------- Icônes ---------- */
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>',
+    next: '<svg viewBox="0 0 24 24"><path d="M5 5.5v13a1 1 0 0 0 1.6.8l8.7-6.5a1 1 0 0 0 0-1.6L6.6 4.7A1 1 0 0 0 5 5.5z"/><rect x="16.5" y="4.5" width="3" height="15" rx="1"/></svg>',
+    prev: '<svg viewBox="0 0 24 24"><path d="M19 5.5v13a1 1 0 0 1-1.6.8l-8.7-6.5a1 1 0 0 1 0-1.6l8.7-6.5A1 1 0 0 1 19 5.5z"/><rect x="4.5" y="4.5" width="3" height="15" rx="1"/></svg>',
+    reset: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5h2.2A6 6 0 1 0 12 6v3L7.5 5 12 1z"/></svg>'
+  };
+
+  /* ---------- Lecteur 3D réutilisable ---------- */
+  let players = [];
+  function killPlayers() { players.forEach(p => { p.stopDemo && p.stopDemo(); p.stop(); }); players = []; }
+  function makePlayer(host, opts) {
+    const p = new R3.Player(host, Object.assign({ speed: settings.speed }, opts));
+    players.push(p);
+    // mise à l'échelle selon la taille de la scène
+    p.applyView = function () { this.root.style.transform = `scale(${this.scale || 1}) rotateX(${this.rx}deg) rotateY(${this.ry}deg)`; };
+    requestAnimationFrame(() => { p.scale = Math.min(host.clientWidth, host.clientHeight) / 300; p.applyView(); });
+    return p;
+  }
+  window.addEventListener('resize', () => players.forEach(p => { const h = p.host; p.scale = Math.min(h.clientWidth, h.clientHeight) / 300; p.applyView(); }));
+
+  /* ---------- Routeur ---------- */
+  const tabs = $$('#tabbar a');
+  let rendered = null;
+  function route() {
+    const h = location.hash.slice(1) || 'home';
+    const [page, arg] = h.split('/');
+    if (page === 'case') { openCase(arg); return; }
+    if (h === rendered && !overlay.hidden) { closeOverlay(); return; }
+    rendered = h;
+    closeOverlay();
+    view.onclick = null;
+    killPlayers();
+    document.body.classList.remove('running');
+    tabs.forEach(a => a.classList.toggle('on', a.dataset.tab === page));
+    view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
+    (PAGES[page] || PAGES.home)(arg);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- Accueil ---------- */
+  function counts(set) {
+    const list = SETS[set].list; let l = 0, g = 0;
+    list.forEach(c => { if (status[c.id] === 2) g++; else if (status[c.id] === 1) l++; });
+    return { total: list.length, learned: g, learning: l };
+  }
+  const PAGES = {};
+  PAGES.home = function () {
+    const sc = ['f2l', 'oll', 'pll'].map(s => {
+      const c = counts(s);
+      return `<a class="setcard" href="#algs/${s}"><span class="eyebrow">${SETS[s].name}</span><b>${c.learned}<span class="mute" style="font-size:14px">/${c.total}</span></b>
+        <div class="progress"><i style="width:${c.learned / c.total * 100}%"></i></div><small>${c.learning} en cours</small></a>`;
+    }).join('');
+    view.innerHTML = `
+      <section class="hero">
+        <div class="scene spin" id="heroCube"></div>
+        <div class="eyebrow">Méthode Fridrich · CFOP</div>
+        <h1>Tout se <span class="grad">rappeler</span>,<br>algo par algo.</h1>
+        <p class="mute">Les 41 F2L, 57 OLL et 21 PLL, animés en 3D, plus la notation et des cartes de révision.</p>
+      </section>
+      <div class="group-title"><h3>Ma progression</h3><span>appris / total</span></div>
+      <div class="setcards">${sc}</div>
+      <div class="group-title"><h3>Parcours de remise à niveau</h3><span>dans l'ordre</span></div>
+      <div class="path">
+        <a class="step" href="#notation"><div><b>La notation</b><small>R, U, F, M, r, x, y… chaque mouvement animé</small></div><span class="chev">›</span></a>
+        <a class="step" href="#method"><div><b>La méthode CFOP</b><small>Croix, F2L, OLL, PLL : les principes et les astuces</small></div><span class="chev">›</span></a>
+        <a class="step" href="#algs/f2l"><div><b>F2L</b><small>Commence par les cas simples, puis les 41</small></div><span class="chev">›</span></a>
+        <a class="step" href="#method/2look"><div><b>OLL et PLL en 2 temps</b><small>16 algos pour tout résoudre rapidement</small></div><span class="chev">›</span></a>
+        <a class="step" href="#algs/pll"><div><b>Les 21 PLL</b><small>Le set complet, groupé par type</small></div><span class="chev">›</span></a>
+        <a class="step" href="#algs/oll"><div><b>Les 57 OLL</b><small>Groupés par forme pour mieux mémoriser</small></div><span class="chev">›</span></a>
+        <a class="step" href="#revise"><div><b>Révision</b><small>Cartes mémoire : reconnais le cas, retrouve l'algo</small></div><span class="chev">›</span></a>
+      </div>`;
+    const p = makePlayer($('#heroCube'), { rx: -26, ry: 0 });
+    p.applyView = function () { this.root.style.transform = ''; this.root.style.setProperty('scale', this.scale || 1); };
+    p.setCube(new RC.Cube().apply("U2 D2 F2 B2 L2 R2"));
+    requestAnimationFrame(() => { p.scale = $('#heroCube').clientHeight / 300; p.root.style.scale = p.scale; });
+  };
+
+  /* ---------- Notation ---------- */
+  const MOVE_INFO = {
+    R: ['Face droite', 'La face de droite tourne dans le sens horaire (vue depuis la droite) : l\'avant monte vers le haut.'],
+    L: ['Face gauche', 'La face de gauche tourne dans le sens horaire vue depuis la gauche : l\'avant descend vers le bas.'],
+    U: ['Face du haut', 'Le dessus tourne dans le sens horaire vu d\'en haut : l\'avant part vers la gauche.'],
+    D: ['Face du bas', 'Le dessous tourne dans le sens horaire vu d\'en dessous : l\'avant part vers la droite.'],
+    F: ['Face avant', 'La face qui te regarde tourne dans le sens horaire.'],
+    B: ['Face arrière', 'La face arrière tourne dans le sens horaire vue de derrière, donc dans le sens anti-horaire vue de face.'],
+    M: ['Tranche du milieu', 'La tranche entre L et R. Elle tourne comme L : l\'avant descend.'],
+    E: ['Tranche équatoriale', 'La tranche entre U et D. Elle tourne comme D : l\'avant part vers la droite.'],
+    S: ['Tranche standing', 'La tranche entre F et B. Elle tourne comme F.'],
+    r: ['R double (Rw)', 'R + la tranche du milieu ensemble : deux couches. S\'écrit aussi Rw.'],
+    l: ['L double (Lw)', 'L + la tranche du milieu ensemble. S\'écrit aussi Lw.'],
+    u: ['U double (Uw)', 'U + la tranche E ensemble.'],
+    d: ['D double (Dw)', 'D + la tranche E ensemble.'],
+    f: ['F double (Fw)', 'F + la tranche S ensemble.'],
+    b: ['B double (Bw)', 'B + la tranche S ensemble.'],
+    x: ['Rotation x', 'Tout le cube tourne comme R. Aucune couche ne bouge par rapport aux autres.'],
+    y: ['Rotation y', 'Tout le cube tourne comme U. Utile pour changer de face avant.'],
+    z: ['Rotation z', 'Tout le cube tourne comme F.']
+  };
+  const TRIGGERS = [
+    ['Sexy move', "R U R' U'"], ['Sexy inverse', "U R U' R'"], ['Sledgehammer', "R' F R F'"], ['Hedgeslammer', "F R' F' R"],
+    ['Sune', "R U R' U R U2 R'"], ['Anti-sune', "R U2 R' U' R U' R'"], ['Fat sexy', "r U R' U'"], ['Insertion F2L', "R U R'"], ['Insertion F2L (F)', "F' U' F"]
+  ];
+  let notationMove = 'R', notationMod = '';
+  PAGES.notation = function () {
+    const groups = [['Faces', 'RLUDFB'], ['Doubles couches', 'rludfb'], ['Tranches', 'MES'], ['Rotations du cube', 'xyz']];
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">Les bases</div><h1>Notation</h1></div></div>
+      <div class="stage"><div class="scene" id="notCube"></div><span class="hint">glisse pour tourner</span></div>
+      <div class="card" style="margin-top:12px">
+        <div class="row" style="justify-content:space-between"><h2 id="mvTitle"></h2><div class="seg" id="mods" style="width:150px">
+          <button data-mod="">X</button><button data-mod="'">X'</button><button data-mod="2">X2</button></div></div>
+        <p class="desc" id="mvDesc"></p>
+      </div>
+      ${groups.map(([t, m]) => `<div class="group-title"><h3>${t}</h3></div><div class="movegrid">${m.split('').map(x => `<button class="mv" data-mv="${x}">${x}</button>`).join('')}</div>`).join('')}
+      <div class="group-title"><h3>Les modificateurs</h3></div>
+      <div class="card prose">
+        <p><span class="kbd">R</span> sens horaire, quand tu regardes la face en question.</p>
+        <p><span class="kbd">R'</span> (« R prime ») : sens anti-horaire.</p>
+        <p><span class="kbd">R2</span> : demi-tour (le sens n'a pas d'importance).</p>
+        <p><span class="kbd">r</span> ou <span class="kbd">Rw</span> : deux couches à la fois.</p>
+        <p class="mute">Les parenthèses dans un algo, par exemple (R U R' U'), regroupent juste les mouvements qu'on enchaîne d'un seul geste.</p>
+      </div>
+      <div class="group-title"><h3>Triggers à connaître par cœur</h3><span>touche pour voir</span></div>
+      <div id="trigs">${TRIGGERS.map(([n, a], i) => `<button class="trig" data-trig="${i}"><b>${n}</b><span class="algtext">${a}</span></button>`).join('')}</div>`;
+    const p = makePlayer($('#notCube'), { rx: -24, ry: -34, speed: 0.8 });
+    const show = () => {
+      const mv = notationMove + notationMod;
+      $$('.mv').forEach(b => b.classList.toggle('on', b.dataset.mv === notationMove));
+      $$('#mods button').forEach(b => { b.classList.toggle('on', b.dataset.mod === notationMod); b.textContent = notationMove + b.dataset.mod; });
+      $$('.trig').forEach(b => b.classList.remove('on'));
+      const [t, d] = MOVE_INFO[notationMove];
+      $('#mvTitle').innerHTML = `<span class="grad">${mv}</span> · ${t}`;
+      $('#mvDesc').textContent = d + (notationMod === "'" ? ' Ici en sens inverse (anti-horaire).' : notationMod === '2' ? ' Ici un demi-tour (180°).' : '');
+      p.demo(mv);
+    };
+    view.onclick = e => {
+      const mv = e.target.closest('[data-mv]'), mod = e.target.closest('[data-mod]'), tr = e.target.closest('[data-trig]');
+      if (mv) { notationMove = mv.dataset.mv; show(); }
+      if (mod) { notationMod = mod.dataset.mod; show(); }
+      if (tr) {
+        const [n, a] = TRIGGERS[+tr.dataset.trig];
+        p.stopDemo();
+        $$('.trig').forEach(b => b.classList.toggle('on', b === tr));
+        $('#mvTitle').innerHTML = `<span class="grad">${n}</span>`;
+        $('#mvDesc').textContent = a + ' — joué depuis un cube résolu.';
+        p.tokens = RC.parse(a); p.caseCube = new RC.Cube(); p.reset(); p.play();
+        p.opts.onEnd = () => setTimeout(() => { if ($('.trig.on') === tr) { p.reset(); p.play(); } }, 900);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    show();
+  };
+
+  /* ---------- Méthode ---------- */
+  PAGES.method = function (arg) {
+    const mini = ids => `<div class="mini-cases">${ids.map(id => caseCard(BYID[id])).join('')}</div>`;
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">Fridrich</div><h1>La méthode CFOP</h1></div></div>
+      <div class="prose">
+        <p>CFOP résout le cube couche par couche en 4 étapes : <b>C</b>roix, <b>F</b>2L, <b>O</b>LL, <b>P</b>LL. Convention de l'app : <b>croix blanche en bas</b>, jaune en haut, vert devant, rouge à droite.</p>
+
+        <h2>1. La croix <span class="mute" style="font-size:14px">(intuitive)</span></h2>
+        <p>Place les 4 arêtes blanches autour du centre blanc, chacune alignée avec son centre de côté.</p>
+        <ul>
+          <li>Fais-la <b>directement en bas</b>, pas en haut puis retournée : tu gagnes du temps et tu vois mieux la suite.</li>
+          <li>Ordre des couleurs autour du blanc (vu d'en haut) : vert → rouge → bleu → orange.</li>
+          <li>Pendant les 15 s d'inspection, planifie la croix entière (8 mouvements max, en général 5 à 6).</li>
+          <li>Arête blanche en haut, blanc vers le haut : aligne-la avec son centre puis fais un demi-tour (ex. <span class="kbd">F2</span>).</li>
+          <li>Arête en couche du milieu : un seul quart de tour la ramène en bas (ex. <span class="kbd">R'</span> ou <span class="kbd">F</span>), en faisant attention aux arêtes déjà placées.</li>
+        </ul>
+
+        <h2>2. F2L <span class="mute" style="font-size:14px">(41 cas)</span></h2>
+        <p>On assemble un coin blanc et son arête du milieu en <b>paire</b>, puis on l'insère dans son emplacement (slot). 4 paires, et les deux premières couches sont faites.</p>
+        <div class="tip">Les 3 insertions de base à connaître par cœur : <span class="kbd">R U R'</span>, <span class="kbd">F' U' F</span> et <span class="kbd">U R U' R'</span>. Presque tous les F2L s'y ramènent.</div>
+        ${mini(['f2l1', 'f2l2', 'f2l3'])}
+        <ul>
+          <li>Cherche toujours la paire suivante pendant que tu insères la précédente (<i>look-ahead</i>).</li>
+          <li>Évite les rotations du cube (<span class="kbd">y</span>) : utilise <span class="kbd">U</span> pour amener les pièces face à toi.</li>
+          <li>Tous les algos de l'app sont donnés pour le slot <b>avant-droit</b>. Pour les autres slots, fais la symétrie ou une rotation.</li>
+        </ul>
+
+        <h2 id="twolook">3. OLL et PLL en 2 temps</h2>
+        <p>Pour revenir vite au niveau, commence par la version « 2-look » : 10 algos pour l'OLL et 6 pour la PLL.</p>
+        <h3>OLL étape 1 : faire la croix jaune (arêtes)</h3>
+        ${mini(EO.map(e => e.id))}
+        <h3>OLL étape 2 : orienter les coins</h3>
+        <p class="mute">7 cas, une fois la croix jaune faite. Sune et Anti-sune sont les plus courants.</p>
+        ${mini(['oll27', 'oll26', 'oll21', 'oll22', 'oll23', 'oll24', 'oll25'])}
+        <h3>PLL étape 1 : placer les coins</h3>
+        <p class="mute">Des « phares » (2 coins de même couleur sur une face) : place-les à gauche et fais le T-perm. Aucun phare : fais le Y-perm.</p>
+        ${mini(['pllT', 'pllY'])}
+        <h3>PLL étape 2 : placer les arêtes</h3>
+        ${mini(['pllUa', 'pllUb', 'pllH', 'pllZ'])}
+
+        <h2>4. OLL complète <span class="mute" style="font-size:14px">(57)</span> et PLL complète <span class="mute" style="font-size:14px">(21)</span></h2>
+        <p>Ensuite, apprends la PLL complète en premier : 21 cas, très rentable. Puis l'OLL complète, groupe par groupe (les formes se ressemblent dans un même groupe).</p>
+        <div class="row" style="gap:8px;margin-top:10px"><a class="btn primary" href="#algs/pll">Les 21 PLL</a><a class="btn" href="#algs/oll">Les 57 OLL</a></div>
+
+        <h2>Conseils de pro</h2>
+        <ul>
+          <li><b>AUF</b> (Adjust U Face) : un <span class="kbd">U</span> avant ou après un algo pour l'aligner. Normal et indispensable.</li>
+          <li>Apprends un algo avec les doigts : répète-le lentement 10 fois sans regarder, puis accélère.</li>
+          <li>La vitesse vient de la fluidité (pas de pauses), pas de la vitesse des mains.</li>
+          <li>Révise un peu chaque jour avec l'onglet <b>Révision</b> : ça marche mieux que de tout revoir d'un coup.</li>
+        </ul>
+      </div>`;
+    if (arg === '2look') setTimeout(() => $('#twolook').scrollIntoView({ behavior: 'smooth' }), 50);
+  };
+
+  /* ---------- Liste d'algos ---------- */
+  let filter = 'all';
+  function caseCard(cs) {
+    const s = status[cs.id] || 0;
+    return `<a class="case s${s}" href="#case/${cs.id}"><span class="dot s${s}"></span>${diag(cs)}<b>${esc(cs.name.replace(' perm', ''))}</b></a>`;
+  }
+  PAGES.algs = function (set) {
+    set = SETS[set] ? set : 'f2l';
+    const S = SETS[set];
+    const list = S.list.filter(c => filter === 'all' || (status[c.id] || 0) === +filter);
+    const groups = [];
+    list.forEach(c => { let g = groups.find(x => x.name === c.group); if (!g) groups.push(g = { name: c.group, items: [] }); g.items.push(c); });
+    const c = counts(set);
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">${S.full}</div><h1>${S.name}</h1></div>
+        <div style="text-align:right"><b style="font-size:20px">${c.learned}</b><span class="mute">/${c.total}</span><div class="mute" style="font-size:12px">appris</div></div></div>
+      <div class="seg" style="margin-bottom:10px">${Object.keys(SETS).map(k => `<a href="#algs/${k}" class="${k === set ? 'on' : ''}">${SETS[k].name}</a>`).join('')}</div>
+      <div class="chips">${[['all', 'Tous'], ['0', 'À apprendre'], ['1', 'En cours'], ['2', 'Appris']].map(([k, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
+      <p class="mute" style="font-size:13px;margin-top:10px">${S.desc}. Touche un cas pour le voir en 3D.</p>
+      ${groups.map(g => `<div class="group-title"><h3>${esc(g.name)}</h3><span>${g.items.length}</span></div><div class="grid">${g.items.map(caseCard).join('')}</div>`).join('') || '<p class="mute" style="text-align:center;margin-top:40px">Aucun cas dans ce filtre.</p>'}`;
+    view.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; PAGES.algs(set); } };
+  };
+
+  /* ---------- Détail d'un cas ---------- */
+  let overlayPlayer = null;
+  function closeOverlay() {
+    if (overlay.hidden) return;
+    overlayPlayer && overlayPlayer.stop(); overlayPlayer = null;
+    overlay.hidden = true; overlay.innerHTML = ''; view.style.visibility = '';
+    document.body.style.overflow = '';
+  }
+  function siblings(cs) {
+    if (cs.edgesOnly) return EO;
+    return SETS[cs.set].list;
+  }
+  function openCase(id) {
+    const cs = BYID[id];
+    if (!cs) { location.hash = 'home'; return; }
+    if (overlayPlayer) overlayPlayer.stop();
+    if (!view.innerHTML) { rendered = cs.edgesOnly ? 'method' : 'algs/' + cs.set; PAGES[cs.edgesOnly ? 'method' : 'algs'](cs.set); }
+    const sib = siblings(cs), idx = sib.indexOf(cs);
+    const prev = sib[(idx - 1 + sib.length) % sib.length], next = sib[(idx + 1) % sib.length];
+    const s = status[cs.id] || 0;
+    overlay.hidden = false; setTimeout(() => { if (!overlay.hidden) view.style.visibility = 'hidden'; }, 350);
+    document.body.style.overflow = 'hidden';
+    overlay.innerHTML = `<div class="inner">
+      <div class="topbar">
+        <button class="back" data-act="close" aria-label="Retour">‹</button>
+        <div style="text-align:center"><div class="eyebrow">${esc(cs.group)}</div><h2>${esc(cs.name)}</h2></div>
+        <div class="row" style="gap:6px"><a class="back" href="#case/${prev.id}" aria-label="Précédent">‹‹</a><a class="back" href="#case/${next.id}" aria-label="Suivant">››</a></div>
+      </div>
+      <div class="stage" style="margin-top:10px">
+        <div class="scene" id="caseCube"></div>
+        <div class="mini">${diag(cs)}</div>
+        <span class="hint">glisse · double-tap = recentrer</span>
+        <button class="btn small speed" data-act="speed">${settings.speed}×</button>
+      </div>
+      <div class="controls">
+        <button class="btn icon" data-act="reset" aria-label="Recommencer">${ICON.reset}</button>
+        <button class="btn icon" data-act="prev" aria-label="Mouvement précédent">${ICON.prev}</button>
+        <button class="btn icon big primary" data-act="play" aria-label="Lecture">${ICON.play}</button>
+        <button class="btn icon" data-act="next" aria-label="Mouvement suivant">${ICON.next}</button>
+        <button class="btn icon" data-act="end" aria-label="Fin" style="font-weight:800;font-size:13px">FIN</button>
+      </div>
+      <div class="alg" id="algTokens"></div>
+      <div class="seg status3" style="margin-top:16px">
+        ${['À apprendre', 'En cours', 'Appris'].map((n, i) => `<button data-st="${i}" class="s${i} ${s === i ? 'on' : ''}">${n}</button>`).join('')}
+      </div>
+      ${cs.algs.length > 1 ? `<div class="group-title"><h3>Algorithmes</h3><span>choisis ton préféré</span></div>
+      <div class="alts">${cs.algs.map((a, i) => `<button class="alt ${a === curAlg(cs) ? 'on' : ''}" data-alt="${i}"><i></i><span class="algtext">${esc(R3.withAUF(a, cs.set))}</span></button>`).join('')}</div>` : ''}
+      ${tipFor(cs)}
+    </div>`;
+    overlay.scrollTop = 0;
+    const host = $('#caseCube');
+    const p = new R3.Player(host, { speed: settings.speed, mask: R3.maskFor(cs.set), rx: cs.set === 'f2l' ? -26 : -40, ry: -34 });
+    p.applyView = function () { this.root.style.transform = `scale(${this.scale || 1}) rotateX(${this.rx}deg) rotateY(${this.ry}deg)`; };
+    p.scale = Math.min(host.clientWidth, host.clientHeight) / 300; p.applyView();
+    overlayPlayer = p;
+    const tokEl = $('#algTokens');
+    const renderTokens = () => {
+      tokEl.innerHTML = p.tokens.map((t, i) => `<span class="${i < p.index ? 'done' : ''} ${p.anim && i === p.index ? 'cur' : ''}">${RC.tokStr(t)}</span>`).join('');
+    };
+    p.opts.onStep = renderTokens;
+    const playBtn = $('[data-act=play]', overlay);
+    p.onPlay = on => { playBtn.innerHTML = on ? ICON.pause : ICON.play; };
+    const origAnim = p.animate.bind(p);
+    p.animate = (tok, cb) => { origAnim(tok, cb); renderTokens(); };
+    p.load(playAlg(cs));
+    setTimeout(() => { if (overlayPlayer === p) p.play(); }, 500);
+
+    overlay.onclick = e => {
+      const b = e.target.closest('[data-act],[data-st],[data-alt]');
+      if (!b) return;
+      if (b.dataset.st) {
+        status[cs.id] = +b.dataset.st; saveStatus();
+        $$('[data-st]', overlay).forEach(x => x.classList.toggle('on', x === b));
+        const card = view.querySelector(`a[href="#case/${cs.id}"]`);
+        if (card) card.outerHTML = caseCard(cs);
+        return;
+      }
+      if (b.dataset.alt) {
+        algSel[cs.id] = +b.dataset.alt; store.set('algSel', algSel);
+        $$('[data-alt]', overlay).forEach(x => x.classList.toggle('on', x === b));
+        $('.mini', overlay).innerHTML = diag(cs);
+        const card = view.querySelector(`a[href="#case/${cs.id}"]`);
+        if (card) card.outerHTML = caseCard(cs);
+        p.load(playAlg(cs)); setTimeout(() => p.play(), 250);
+        return;
+      }
+      switch (b.dataset.act) {
+        case 'close': location.hash = rendered || ('algs/' + cs.set); break;
+        case 'play': p.playing ? p.pause() : p.play(); break;
+        case 'next': p.pause(); p.stepFwd(); break;
+        case 'prev': p.pause(); p.stepBack(); break;
+        case 'reset': p.reset(); break;
+        case 'end': p.pause(); p.stop(); p.index = p.tokens.length; p.setCube(p.caseCube.clone().apply(p.tokens)); renderTokens(); break;
+        case 'speed': {
+          const sp = [0.5, 1, 1.5, 2]; settings.speed = sp[(sp.indexOf(settings.speed) + 1) % sp.length];
+          store.set('settings', settings); p.opts.speed = settings.speed; b.textContent = settings.speed + '×'; break;
+        }
+      }
+    };
+  }
+  function tipFor(cs) {
+    let t = '';
+    if (cs.set === 'f2l') t = 'Le cas est montré pour l\'emplacement <b>avant-droit</b>. Seules la croix, les paires déjà faites et les 2 pièces à insérer sont en couleur.';
+    if (cs.set === 'oll') t = cs.edgesOnly ? 'Seules les arêtes comptent à cette étape : les coins sont grisés.' : 'Seul le jaune compte : repère la forme jaune sur le dessus et les côtés.';
+    if (cs.set === 'pll') t = 'Les flèches montrent où va chaque pièce. Repère les « phares » (2 coins de même couleur sur une face) et les barres de 3.';
+    return t ? `<div class="tip" style="margin-top:18px">${t}</div>` : '';
+  }
+
+  /* ---------- Révision (cartes mémoire) ---------- */
+  const rev = { sets: store.get('revSets', ['pll']), only: store.get('revOnly', 'all'), cur: null, auf: 0, shown: false, good: 0, bad: 0, t0: 0 };
+  function pool() {
+    let list = [];
+    rev.sets.forEach(s => { list = list.concat(SETS[s].list); });
+    if (rev.only !== 'all') list = list.filter(c => String(status[c.id] || 0) === rev.only);
+    return list;
+  }
+  function pick() {
+    const list = pool(); if (!list.length) return null;
+    const w = list.map(c => { const st = stats[c.id] || { h: 0, m: 0 }; return Math.max(0.25, 1 + st.m * 1.5 - st.h * 0.4) * (status[c.id] === 2 ? 0.6 : 1); });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) { if (list[i] === rev.cur && list.length > 1) return pick(); return list[i]; } }
+    return list[list.length - 1];
+  }
+  PAGES.revise = function () {
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">Cartes mémoire</div><h1>Révision</h1></div>
+        <div class="counter"><span style="color:var(--ok)">✓ ${rev.good}</span><span style="color:var(--bad)">✗ ${rev.bad}</span></div></div>
+      <div class="chips" style="margin-bottom:8px">${Object.keys(SETS).map(k => `<button class="chip ${rev.sets.includes(k) ? 'on' : ''}" data-rs="${k}">${SETS[k].name}</button>`).join('')}
+        <span style="width:8px"></span>
+        ${[['all', 'Tous'], ['1', 'En cours'], ['2', 'Appris'], ['0', 'À apprendre']].map(([k, n]) => `<button class="chip ${rev.only === k ? 'on' : ''}" data-ro="${k}">${n}</button>`).join('')}</div>
+      <div id="flash"></div>`;
+    view.onclick = e => {
+      const rs = e.target.closest('[data-rs]'), ro = e.target.closest('[data-ro]'), act = e.target.closest('[data-ract]');
+      if (rs) { const k = rs.dataset.rs; rev.sets = rev.sets.includes(k) ? rev.sets.filter(x => x !== k) : rev.sets.concat(k); if (!rev.sets.length) rev.sets = [k]; store.set('revSets', rev.sets); rev.cur = null; PAGES.revise(); }
+      if (ro) { rev.only = ro.dataset.ro; store.set('revOnly', rev.only); rev.cur = null; PAGES.revise(); }
+      if (act) {
+        const a = act.dataset.ract;
+        if (a === 'show') { rev.shown = true; drawFlash(); }
+        if (a === 'good' || a === 'bad') {
+          const st = stats[rev.cur.id] = stats[rev.cur.id] || { h: 0, m: 0 };
+          if (a === 'good') { st.h++; rev.good++; } else { st.m++; rev.bad++; }
+          if (a === 'bad' && (status[rev.cur.id] || 0) === 2) { status[rev.cur.id] = 1; saveStatus(); }
+          if (a === 'good' && st.h >= 3 && st.h > st.m * 2 && (status[rev.cur.id] || 0) < 2) { status[rev.cur.id] = 2; saveStatus(); }
+          store.set('stats', stats);
+          $('.counter').innerHTML = `<span style="color:var(--ok)">✓ ${rev.good}</span><span style="color:var(--bad)">✗ ${rev.bad}</span>`;
+          rev.cur = null; drawFlash();
+        }
+      }
+    };
+    drawFlash();
+  };
+  function drawFlash() {
+    killPlayers();
+    const el = $('#flash'); if (!el) return;
+    if (!rev.cur) { rev.cur = pick(); rev.shown = false; rev.auf = rev.cur && rev.cur.set !== 'f2l' ? (Math.random() * 4) | 0 : 0; rev.t0 = performance.now(); }
+    const cs = rev.cur;
+    if (!cs) { el.innerHTML = '<div class="card flash"><p>Aucun cas à réviser avec ces filtres.</p><p class="mute">Marque des cas « En cours » dans l\'onglet Algos, ou choisis « Tous ».</p></div>'; return; }
+    const alg = playAlg(cs);
+    const cube = R3.caseCube(alg); if (rev.auf) cube.turn({ base: 'U', q: rev.auf });
+    const svg = cs.set === 'f2l' ? R3.isoSVG(cube, R3.f2lMask) : R3.llSVG(null, cs.set, { cube, arrows: false });
+    const aufStr = ['', "U'", 'U2', 'U'][rev.auf];
+    el.innerHTML = `<div class="card flash">
+      <div class="eyebrow">${SETS[cs.set].name} · ${rev.shown ? esc(cs.group) : 'quel est ce cas ?'}</div>
+      <div class="big-diag">${svg}</div>
+      ${rev.shown ? `<div class="reveal stack">
+          <h2>${esc(cs.name)}</h2>
+          <div class="algtext" style="font-size:18px">${aufStr ? `<span class="mute">(${aufStr})</span> ` : ''}${esc(alg)}</div>
+          <div class="stage"><div class="scene" id="revCube" style="height:230px"></div></div>
+          <div class="answer-btns"><button class="btn bad" data-ract="bad">✗ À revoir</button><button class="btn good" data-ract="good">✓ Je savais</button></div>
+        </div>` : `<p class="mute">Retrouve l'algo dans ta tête (ou avec ton cube), puis vérifie.</p>
+        <button class="btn primary" style="width:100%;margin-top:8px" data-ract="show">Voir la solution</button>`}
+    </div>`;
+    if (rev.shown) {
+      const host = $('#revCube');
+      const p = makePlayer(host, { mask: R3.maskFor(cs.set), rx: cs.set === 'f2l' ? -26 : -40, ry: -34 });
+      p.load(alg); setTimeout(() => p.play(), 400);
+      p.opts.onEnd = () => setTimeout(() => { if (players.includes(p)) { p.reset(); setTimeout(() => players.includes(p) && p.play(), 600); } }, 1200);
+    }
+  }
+
+  /* ---------- Chrono ---------- */
+  const T = { times: store.get('times', []), scr: RC.scramble(20), state: 'idle', start: 0, raf: 0, holdT: 0, inspStart: 0, inspPen: 0 };
+  const fmt = ms => { if (ms == null) return '—'; if (ms === Infinity) return 'DNF'; const s = ms / 1000; return s >= 60 ? Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0') : s.toFixed(2); };
+  const val = t => t.pen === 'dnf' ? Infinity : t.ms + (t.pen === '+2' ? 2000 : 0);
+  function avg(n) {
+    if (T.times.length < n) return null;
+    const v = T.times.slice(0, n).map(val).sort((a, b) => a - b);
+    const cut = Math.max(1, Math.ceil(n * 0.05));
+    const mid = v.slice(cut, n - cut);
+    if (mid.includes(Infinity)) return Infinity;
+    return mid.reduce((a, b) => a + b, 0) / mid.length;
+  }
+  function netSVG(scr) {
+    const c = new RC.Cube().apply(scr), S = 10, pos = { U: [3, 0], L: [0, 3], F: [3, 3], R: [6, 3], B: [9, 3], D: [3, 6] };
+    let s = '<svg class="net" viewBox="-1 -1 122 92">';
+    for (const f in pos) {
+      const g = c.faceGrid(f), [ox, oy] = pos[f];
+      g.forEach((col, i) => { s += `<rect x="${(ox + i % 3) * S + 0.6}" y="${(oy + ((i / 3) | 0)) * S + 0.6}" width="${S - 1.2}" height="${S - 1.2}" rx="1.6" fill="${RC.COLORS[col]}"/>`; });
+    }
+    return s + '</svg>';
+  }
+  PAGES.timer = function () {
+    view.innerHTML = `
+      <div class="head hide-run"><div><div class="eyebrow">Entraînement</div><h1>Chrono</h1></div>
+        <label class="toggle"><input type="checkbox" id="insp" ${settings.insp ? 'checked' : ''}> Inspection 15 s</label></div>
+      <div class="card hide-run" style="margin-bottom:12px">
+        <div class="scramble" id="scr"></div>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px">
+          <button class="btn small" data-t="new">Nouveau mélange</button><button class="btn small" data-t="net">Voir le patron</button></div>
+        <div id="netBox" hidden style="margin-top:12px"></div>
+      </div>
+      <div class="timer-zone" id="tz"><div class="time" id="time">0.00</div><div class="mute hide-run" id="tzHint" style="margin-top:10px;font-size:13px">Maintiens appuyé, relâche pour lancer · Espace sur ordinateur</div></div>
+      <div class="stats hide-run" style="margin-top:12px" id="stats"></div>
+      <div class="group-title hide-run"><h3>Historique</h3><button class="btn small" data-t="clear">Effacer</button></div>
+      <div class="times hide-run" id="times"></div>`;
+    drawTimer();
+    const tz = $('#tz');
+    tz.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+    tz.addEventListener('pointerup', e => { e.preventDefault(); release(); });
+    tz.addEventListener('pointercancel', () => release(true));
+    view.onclick = e => {
+      const b = e.target.closest('[data-t],[data-ti]'); if (!b) return;
+      if (b.dataset.t === 'new') { T.scr = RC.scramble(20); drawTimer(); }
+      if (b.dataset.t === 'net') { const n = $('#netBox'); n.hidden = !n.hidden; }
+      if (b.dataset.t === 'clear' && confirm('Effacer tous les temps ?')) { T.times = []; store.set('times', T.times); drawTimer(); }
+      if (b.dataset.ti != null) timeSheet(+b.dataset.ti);
+    };
+    $('#insp').onchange = e => { settings.insp = e.target.checked; store.set('settings', settings); };
+  };
+  function drawTimer() {
+    if (!$('#scr')) return;
+    $('#scr').textContent = T.scr;
+    $('#netBox').innerHTML = netSVG(T.scr);
+    const best = T.times.length ? Math.min(...T.times.map(val)) : null;
+    const mean = T.times.length ? T.times.map(val).filter(v => v !== Infinity) : [];
+    $('#stats').innerHTML = [['Meilleur', best], ['ao5', avg(5)], ['ao12', avg(12)], ['Moyenne', mean.length ? mean.reduce((a, b) => a + b, 0) / mean.length : null]]
+      .map(([n, v]) => `<div><small>${n}</small><b>${fmt(v)}</b></div>`).join('');
+    $('#times').innerHTML = T.times.slice(0, 60).map((t, i) => `<button data-ti="${i}">${fmt(val(t))}${t.pen === '+2' ? '<span class="mute">+</span>' : ''}</button>`).join('') || '<p class="mute">Aucun temps pour l\'instant.</p>';
+  }
+  function setTZ(cls, txt) { const tz = $('#tz'); if (!tz) return; tz.className = 'timer-zone ' + (cls || ''); if (txt != null) $('#time').textContent = txt; }
+  function press() {
+    if (T.state === 'run') { stopTimer(); return; }
+    if (T.state === 'idle' && settings.insp) { T.state = 'insp'; T.inspStart = performance.now(); document.body.classList.add('running'); inspLoop(); return; }
+    if (T.state === 'idle' || T.state === 'insp') {
+      T.holdFrom = T.state; T.state = 'hold'; setTZ('hold');
+      T.holdT = setTimeout(() => { if (T.state === 'hold') { T.state = 'ready'; setTZ('ready', '0.00'); } }, 350);
+    }
+  }
+  function release(cancel) {
+    clearTimeout(T.holdT);
+    if (T.state === 'hold') { T.state = T.holdFrom === 'insp' ? 'insp' : 'idle'; setTZ(T.state === 'insp' ? 'insp' : ''); return; }
+    if (T.state === 'ready' && !cancel) {
+      T.state = 'run'; T.start = performance.now(); setTZ('run'); document.body.classList.add('running');
+      T.inspPen = settings.insp ? (T.start - T.inspStart > 17000 ? 'dnf' : T.start - T.inspStart > 15000 ? '+2' : '') : '';
+      const loop = () => { if (T.state !== 'run') return; $('#time').textContent = fmt(performance.now() - T.start).replace(/(\.\d)\d$/, '$1'); T.raf = requestAnimationFrame(loop); };
+      loop();
+    }
+  }
+  function inspLoop() {
+    if (T.state !== 'insp' && T.state !== 'hold' && T.state !== 'ready') return;
+    const left = 15 - (performance.now() - T.inspStart) / 1000;
+    if (T.state === 'insp') setTZ('insp', left > 0 ? Math.ceil(left) : left > -2 ? '+2' : 'DNF');
+    requestAnimationFrame(inspLoop);
+  }
+  function stopTimer() {
+    cancelAnimationFrame(T.raf);
+    const ms = Math.round(performance.now() - T.start);
+    T.state = 'idle'; document.body.classList.remove('running');
+    T.times.unshift({ ms, pen: T.inspPen || '', scr: T.scr, d: Date.now() });
+    store.set('times', T.times);
+    T.scr = RC.scramble(20);
+    setTZ('', fmt(val(T.times[0])));
+    drawTimer();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || !$('#tz') || e.repeat) return;
+    e.preventDefault(); press();
+  });
+  document.addEventListener('keyup', e => { if (e.code === 'Space' && $('#tz')) { e.preventDefault(); release(); } });
+  function timeSheet(i) {
+    const t = T.times[i];
+    const bg = document.createElement('div'); bg.className = 'sheet-bg';
+    bg.innerHTML = `<div class="sheet stack"><div class="row" style="justify-content:space-between"><h2>${fmt(val(t))}</h2><span class="mute">${new Date(t.d).toLocaleString('fr-FR')}</span></div>
+      <div class="algtext mute">${esc(t.scr)}</div>
+      <div class="seg"><button data-p="" class="${!t.pen ? 'on' : ''}">OK</button><button data-p="+2" class="${t.pen === '+2' ? 'on' : ''}">+2</button><button data-p="dnf" class="${t.pen === 'dnf' ? 'on' : ''}">DNF</button></div>
+      <div class="row"><button class="btn" style="flex:1;color:var(--bad)" data-del>Supprimer</button><button class="btn primary" style="flex:1" data-ok>Fermer</button></div></div>`;
+    document.body.appendChild(bg);
+    bg.onclick = e => {
+      if (e.target === bg || e.target.closest('[data-ok]')) bg.remove();
+      const p = e.target.closest('[data-p]'); if (p) { t.pen = p.dataset.p; store.set('times', T.times); drawTimer(); bg.remove(); }
+      if (e.target.closest('[data-del]')) { T.times.splice(i, 1); store.set('times', T.times); drawTimer(); bg.remove(); }
+    };
+  }
+
+  /* ---------- Démarrage ---------- */
+  route();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+})();

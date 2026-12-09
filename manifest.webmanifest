@@ -1,0 +1,17 @@
+{
+  "name": "CFOP — Réapprendre le Rubik's Cube",
+  "short_name": "CFOP",
+  "description": "F2L, OLL, PLL et notation animés en 3D, révision et chrono.",
+  "lang": "fr",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

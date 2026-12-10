@@ -71,7 +71,7 @@
     ['Z', 'Arêtes seules', ["M' U M2 U M2 U M' U2 M2", "M2 U M2 U M' U2 M2 U2 M'"]],
     ['Aa', 'Coins seuls', ["x L2 D2 L' U' L D2 L' U L'", "x R' U R' D2 R U' R' D2 R2 x'"]],
     ['Ab', 'Coins seuls', ["x' L2 D2 L U L' D2 L U' L", "x R2 D2 R U R' D2 R U' R x'"]],
-    ['E', 'Coins seuls', ["x' L' U L D' L' U' L D L' U' L D' L' U L D", "x' R U' R' D R U R' D' R U R' D R U' R' D' x"]],
+    ['E', 'Coins seuls', ["x' L' U L D' L' U' L D L' U' L D' L' U L D", "x' R U' R' D R U R' D' R U R' D R U' R' D' x", "l' U R D' R' U' R D R' U' R D' R' U R D", "x R' U R D' R' U' R D R' U' R D' R' U R D x'", "R2 U R' U' y R U R' U' R U R' U' R U R' y' R U' R2"]],
     ['T', 'Échange adjacent', ["R U R' U' R' F R2 U' R' U' R U R' F'"]],
     ['F', 'Échange adjacent', ["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"]],
     ['Ja', 'Échange adjacent', ["x R2 F R F' R U2 r' U r U2", "R' U L' U2 R U' R' U2 R L", "L' U' L F L' U' L U L F' L2 U L"]],

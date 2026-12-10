@@ -116,6 +116,17 @@ p { margin: .4em 0; color: #c9cfdc; }
 .alts .alt + .alt { margin-top: 6px; }
 .alts .alt.on { border-color: rgba(124,92,255,.6); background: rgba(124,92,255,.12); }
 .alts .alt i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); flex: none; }
+.alts .alt .algtext { flex: 1; }
+.alts .alt .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 3px 6px; border-radius: 6px; background: rgba(124,92,255,.2); color: #c9bfff; flex: none; }
+.alts .alt .tag.top { background: rgba(255,255,255,.07); color: var(--dim); }
+.alts .alt .del { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: var(--dim); background: rgba(255,255,255,.06); flex: none; }
+.myalg { margin-top: 10px; }
+.myalg summary { cursor: pointer; color: #a594ff; font-weight: 600; font-size: 14px; padding: 6px 0; list-style: none; }
+.myalg summary::-webkit-details-marker { display: none; }
+.myalg form { display: flex; gap: 8px; margin-top: 6px; }
+.myalg input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+.myalg .bad { color: #ff7b8a; } .myalg .good { color: #5fd38d; }
+.myalg .bad a { color: inherit; text-decoration: underline; }
 .alts .alt.on i { border-color: #a594ff; background: radial-gradient(#a594ff 40%, transparent 45%); }
 .status3 > .on.s0 { background: #2a3042; }
 .status3 > .on.s1 { background: rgba(255,176,32,.22); color: #ffcf73; }

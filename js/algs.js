@@ -1,24 +1,24 @@
-/* Algorithmes OLL / PLL (numérotation standard). Le 1er algo de chaque liste est le principal.
+/* Algorithmes OLL / PLL (numérotation standard). Le 1er algo de chaque liste est le plus utilisé (référence : jperm.net), les suivants sont des variantes courantes.
    Les F2L sont générés et vérifiés par tools/build.js -> js/f2l.js */
 (function (root) {
   'use strict';
 
   const OLL = [
     // [numéro, groupe, algos]
-    [1, 'Point', ["R U2 R2 F R F' U2 R' F R F'", "R U' R2 D' r U' r' D R2 U R'"]],
-    [2, 'Point', ["F R U R' U' F' f R U R' U' f'", "r U r' U2 R U2 R' U2 r U' r'"]],
-    [3, 'Point', ["f R U R' U' f' U' F R U R' U' F'", "r' R2 U R' U r U2 r' U M'"]],
-    [4, 'Point', ["f R U R' U' f' U F R U R' U' F'", "M U' r U2 r' U' R U' R2 r"]],
-    [17, 'Point', ["R U R' U R' F R F' U2 R' F R F'", "F R' F' R2 r' U R U' R' U' M'"]],
+    [1, 'Point', ["R U2 R2 F R F' U2 R' F R F'", "R U B' R B R2 U' R' F R F'"]],
+    [2, 'Point', ["r U r' U2 r U2 R' U2 R U' r'", "F R U R' U' F' f R U R' U' f'", "R U' R2 D' r U r' D R2 U R'"]],
+    [3, 'Point', ["r' R2 U R' U r U2 r' U M'", "f R U R' U' f' U' F R U R' U' F'"]],
+    [4, 'Point', ["M U' r U2 r' U' R U' R' M'", "f R U R' U' f' U F R U R' U' F'"]],
+    [17, 'Point', ["F R' F' R2 r' U R U' R' U' M'", "R U R' U R' F R F' U2 R' F R F'"]],
     [18, 'Point', ["r U R' U R U2 r2 U' R U' R' U2 r", "R U2 R2 F R F' U2 M' U R U' r'"]],
-    [19, 'Point', ["M U R U R' U' M' R' F R F'", "r' R U R U R' U' M' R' F R F'"]],
+    [19, 'Point', ["r' R U R U R' U' M' R' F R F'", "M U R U R' U' M' R' F R F'"]],
     [20, 'Point', ["r U R' U' M2 U R U' R' U' M'", "M U R U R' U' M2 U R U' r'"]],
-    [5, 'Carré', ["r' U2 R U R' U r", "l' U2 L U L' U l"]],
+    [5, 'Carré', ["l' U2 L U L' U l", "r' U2 R U R' U r"]],
     [6, 'Carré', ["r U2 R' U' R U' r'", "l U2 L' U' L U' l'"]],
     [7, 'Petit éclair', ["r U R' U R U2 r'"]],
-    [8, 'Petit éclair', ["r' U' R U' R' U2 r", "l' U' L U' L' U2 l"]],
+    [8, 'Petit éclair', ["l' U' L U' L' U2 l", "r' U' R U' R' U2 r"]],
     [11, 'Petit éclair', ["r U R' U R' F R F' R U2 r'", "M R U R' U R U2 R' U M'"]],
-    [12, 'Petit éclair', ["l' U' L U' L F' L' F L' U2 l", "M' R' U' R U' R' U2 R U' M"]],
+    [12, 'Petit éclair', ["M' R' U' R U' R' U2 R U' R r'", "F R U R' U' F' U F R U R' U' F'"]],
     [39, 'Grand éclair', ["L F' L' U' L U F U' L'", "R U R' F' U' F U R U2 R'"]],
     [40, 'Grand éclair', ["R' F R U R' U' F' U R"]],
     [9, 'Poisson', ["R U R' U' R' F R2 U R' U' F'"]],
@@ -27,7 +27,7 @@
     [37, 'Poisson', ["F R' F' R U R U' R'", "F R U' R' U' R U R' F'"]],
     [13, 'Cavalier', ["F U R U' R2 F' R U R U' R'", "r U' r' U' r U r' F' U F"]],
     [14, 'Cavalier', ["R' F R U R' F' R F U' F'"]],
-    [15, 'Cavalier', ["r' U' r R' U' R U r' U r", "l' U' l L' U' L U l' U l"]],
+    [15, 'Cavalier', ["l' U' l L' U' L U l' U l", "r' U' r R' U' R U r' U r"]],
     [16, 'Cavalier', ["r U r' R U R' U' r U' r'"]],
     [29, 'Bizarre', ["R U R' U' R U' R' F' U' F R U R'", "M U R U R' U' R' F R F' M'"]],
     [30, 'Bizarre', ["F R' F R2 U' R' U' R U R' F2", "F U R U2 R' U' R U2 R' U' F'"]],
@@ -49,8 +49,8 @@
     [48, 'Grand L', ["F R U R' U' R U R' U' F'"]],
     [49, 'Grand L', ["r U' r2 U r2 U r2 U' r", "R B' R2 F R2 B R2 F' R"]],
     [50, 'Grand L', ["r' U r2 U' r2 U' r2 U r'", "R' F R2 B' R2 F' R2 B R'"]],
-    [53, 'Grand L', ["r' U' R U' R' U R U' R' U2 r"]],
-    [54, 'Grand L', ["r U R' U R U' R' U R U2 r'"]],
+    [53, 'Grand L', ["l' U2 L U L' U' L U L' U l", "r' U' R U' R' U R U' R' U2 r"]],
+    [54, 'Grand L', ["r U2 R' U' R U R' U' R U' r'", "r U R' U R U' R' U R U2 r'"]],
     [51, 'Ligne', ["F U R U' R' U R U' R' F'", "f R U R' U' R U R' U' f'"]],
     [52, 'Ligne', ["R U R' U R U' B U' B' R'", "R' F' U' F U' R U R' U R"]],
     [55, 'Ligne', ["R' F R U R U' R2 F' R2 U' R' U R U R'", "R U2 R2 U' R U' R' U2 F R F'"]],
@@ -65,16 +65,16 @@
   ].map(([n, group, algs]) => ({ id: 'oll' + n, set: 'oll', num: n, name: 'OLL ' + n, group, algs }));
 
   const PLL = [
-    ['Ua', 'Arêtes seules', ["R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2"]],
-    ['Ub', 'Arêtes seules', ["R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2"]],
+    ['Ua', 'Arêtes seules', ["M2 U M U2 M' U M2", "R U' R U R U R U' R' U' R2"]],
+    ['Ub', 'Arêtes seules', ["M2 U' M U2 M' U' M2", "R2 U R U R' U' R' U' R' U R'"]],
     ['H', 'Arêtes seules', ["M2 U M2 U2 M2 U M2"]],
     ['Z', 'Arêtes seules', ["M' U M2 U M2 U M' U2 M2", "M2 U M2 U M' U2 M2 U2 M'"]],
-    ['Aa', 'Coins seuls', ["x R' U R' D2 R U' R' D2 R2 x'"]],
-    ['Ab', 'Coins seuls', ["x R2 D2 R U R' D2 R U' R x'"]],
-    ['E', 'Coins seuls', ["x' R U' R' D R U R' D' R U R' D R U' R' D' x"]],
+    ['Aa', 'Coins seuls', ["x L2 D2 L' U' L D2 L' U L'", "x R' U R' D2 R U' R' D2 R2 x'"]],
+    ['Ab', 'Coins seuls', ["x' L2 D2 L U L' D2 L U' L", "x R2 D2 R U R' D2 R U' R x'"]],
+    ['E', 'Coins seuls', ["x' L' U L D' L' U' L D L' U' L D' L' U L D", "x' R U' R' D R U R' D' R U R' D R U' R' D' x"]],
     ['T', 'Échange adjacent', ["R U R' U' R' F R2 U' R' U' R U R' F'"]],
     ['F', 'Échange adjacent', ["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"]],
-    ['Ja', 'Échange adjacent', ["R' U L' U2 R U' R' U2 R L", "L' U' L F L' U' L U L F' L2 U L"]],
+    ['Ja', 'Échange adjacent', ["x R2 F R F' R U2 r' U r U2", "R' U L' U2 R U' R' U2 R L", "L' U' L F L' U' L U L F' L2 U L"]],
     ['Jb', 'Échange adjacent', ["R U R' F' R U R' U' R' F R2 U' R'"]],
     ['Ra', 'Échange adjacent', ["R U' R' U' R U R D R' U' R D' R' U2 R'"]],
     ['Rb', 'Échange adjacent', ["R2 F R U R U' R' F' R U2 R' U2 R"]],
@@ -82,7 +82,7 @@
     ['Gb', 'Échange adjacent', ["R' U' R U D' R2 U R' U R U' R U' R2 D"]],
     ['Gc', 'Échange adjacent', ["R2 U' R U' R U R' U R2 U D' R U' R' D"]],
     ['Gd', 'Échange adjacent', ["R U R' U' D R2 U' R U' R' U R' U R2 D'"]],
-    ['V', 'Échange diagonal', ["R U' R U R' D R D' R U' D R2 U R2 D' R2"]],
+    ['V', 'Échange diagonal', ["R' U R' U' y R' F' R2 U' R' U R' F R F", "R U' R U R' D R D' R U' D R2 U R2 D' R2"]],
     ['Y', 'Échange diagonal', ["F R U' R' U' R U R' F' R U R' U' R' F R F'"]],
     ['Na', 'Échange diagonal', ["R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'"]],
     ['Nb', 'Échange diagonal', ["R' U R U' R' F' U' F R U R' F R' F' R U' R"]]

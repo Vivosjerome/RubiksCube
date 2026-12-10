@@ -12,7 +12,8 @@
     set(k, v) { try { localStorage.setItem('cfop.' + k, JSON.stringify(v)); } catch (e) { } }
   };
   const status = store.get('status', {});   // id -> 0/1/2
-  const algSel = store.get('algSel', {});   // id -> index
+  const algPick = store.get('algPick', {}); // id -> algo choisi (texte)
+  const myAlgs = store.get('myAlgs', {});   // id -> [algos ajoutés par l'utilisateur]
   const stats = store.get('stats', {});     // id -> {h, m}
   const settings = store.get('settings', { speed: 1, insp: false });
   const saveStatus = () => store.set('status', status);
@@ -30,7 +31,22 @@
   };
   const BYID = {};
   [...F2L, ...ALGS.OLL, ...ALGS.PLL, ...EO].forEach(c => { BYID[c.id] = c; });
-  const curAlg = cs => cs.algs[Math.min(algSel[cs.id] || 0, cs.algs.length - 1)];
+  const allAlgs = cs => cs.algs.concat(myAlgs[cs.id] || []);
+  const curAlg = cs => { const l = allAlgs(cs); return l.includes(algPick[cs.id]) ? algPick[cs.id] : l[0]; };
+  // Reconnaissance du cas résolu par un algo saisi
+  const keyCache = {};
+  const caseKey = cs => keyCache[cs.id] || (keyCache[cs.id] = MATCH.keyOf(cs.algs[0], cs.set).key);
+  function checkAlg(cs, alg) {
+    const toks = RC.parse(alg);
+    if (!toks.length) return { error: 'Je ne reconnais aucun mouvement. Exemple : R U R\' U\'' };
+    const clean = RC.format(toks);
+    if (allAlgs(cs).includes(clean)) return { error: 'Cet algo est déjà dans la liste.' };
+    const r = MATCH.keyOf(clean, cs.set);
+    if (r.error) return r;
+    if (r.key === caseKey(cs)) return { ok: clean };
+    const other = SETS[cs.set].list.find(c => caseKey(c) === r.key);
+    return { error: other ? `Cet algo résout le cas <a href="#case/${other.id}">${esc(other.name)}</a>, pas celui-ci.` : 'Cet algo ne résout pas ce cas.' };
+  }
   const playAlg = (cs, alg) => R3.withAUF(alg || curAlg(cs), cs.set);
 
   const diagCache = {};
@@ -323,8 +339,13 @@
       <div class="seg status3" style="margin-top:16px">
         ${['À apprendre', 'En cours', 'Appris'].map((n, i) => `<button data-st="${i}" class="s${i} ${s === i ? 'on' : ''}">${n}</button>`).join('')}
       </div>
-      ${cs.algs.length > 1 ? `<div class="group-title"><h3>Algorithmes</h3><span>choisis ton préféré</span></div>
-      <div class="alts">${cs.algs.map((a, i) => `<button class="alt ${a === curAlg(cs) ? 'on' : ''}" data-alt="${i}"><i></i><span class="algtext">${esc(R3.withAUF(a, cs.set))}</span></button>`).join('')}</div>` : ''}
+      <div class="group-title"><h3>Algorithmes</h3><span>${allAlgs(cs).length > 1 ? 'choisis le tien' : ''}</span></div>
+      <div class="alts" id="alts">${altsHTML(cs)}</div>
+      ${cs.edgesOnly ? '' : `<details class="myalg"><summary>＋ J'utilise un autre algo</summary>
+        <form id="myAlgForm"><input id="myAlgIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. R U R' U' R' F R F'">
+        <button class="btn primary small" type="submit">Ajouter</button></form>
+        <div class="mute" id="myAlgMsg" style="font-size:13px;margin-top:6px">Tape l'algo que tu as appris : je vérifie qu'il résout bien ce cas (l'AUF au début ou à la fin n'a pas d'importance).</div>
+      </details>`}
       ${tipFor(cs)}
     </div>`;
     overlay.scrollTop = 0;
@@ -345,7 +366,37 @@
     p.load(playAlg(cs));
     setTimeout(() => { if (overlayPlayer === p) p.play(); }, 500);
 
+    function refreshAlgs() {
+      $('#alts', overlay).innerHTML = altsHTML(cs);
+      $('.mini', overlay).innerHTML = diag(cs);
+      const card = view.querySelector(`a[href="#case/${cs.id}"]`);
+      if (card) card.outerHTML = caseCard(cs);
+      p.load(playAlg(cs)); setTimeout(() => p.play(), 250);
+    }
+    const form = $('#myAlgForm', overlay);
+    if (form) form.onsubmit = e => {
+      e.preventDefault();
+      const inp = $('#myAlgIn', overlay), msg = $('#myAlgMsg', overlay);
+      const r = checkAlg(cs, inp.value);
+      if (r.error) { msg.innerHTML = '✗ ' + r.error; msg.className = 'bad'; return; }
+      (myAlgs[cs.id] = myAlgs[cs.id] || []).push(r.ok); store.set('myAlgs', myAlgs);
+      algPick[cs.id] = r.ok; store.set('algPick', algPick);
+      inp.value = ''; msg.innerHTML = '✓ Ajouté et sélectionné : c\'est maintenant ton algo pour ce cas (aussi en révision).'; msg.className = 'good';
+      inp.blur();
+      refreshAlgs();
+    };
     overlay.onclick = e => {
+      const del = e.target.closest('[data-del]');
+      if (del) {
+        e.preventDefault(); e.stopPropagation();
+        const a = del.dataset.del;
+        myAlgs[cs.id] = (myAlgs[cs.id] || []).filter(x => x !== a);
+        if (!myAlgs[cs.id].length) delete myAlgs[cs.id];
+        store.set('myAlgs', myAlgs);
+        if (algPick[cs.id] === a) { delete algPick[cs.id]; store.set('algPick', algPick); }
+        refreshAlgs();
+        return;
+      }
       const b = e.target.closest('[data-act],[data-st],[data-alt]');
       if (!b) return;
       if (b.dataset.st) {
@@ -356,12 +407,8 @@
         return;
       }
       if (b.dataset.alt) {
-        algSel[cs.id] = +b.dataset.alt; store.set('algSel', algSel);
-        $$('[data-alt]', overlay).forEach(x => x.classList.toggle('on', x === b));
-        $('.mini', overlay).innerHTML = diag(cs);
-        const card = view.querySelector(`a[href="#case/${cs.id}"]`);
-        if (card) card.outerHTML = caseCard(cs);
-        p.load(playAlg(cs)); setTimeout(() => p.play(), 250);
+        algPick[cs.id] = b.dataset.alt; store.set('algPick', algPick);
+        refreshAlgs();
         return;
       }
       switch (b.dataset.act) {
@@ -377,6 +424,12 @@
         }
       }
     };
+  }
+  function altsHTML(cs) {
+    const mine = myAlgs[cs.id] || [], cur = curAlg(cs);
+    return allAlgs(cs).map((a, i) => `<button class="alt ${a === cur ? 'on' : ''}" data-alt="${esc(a)}"><i></i>
+      <span class="algtext">${esc(R3.withAUF(a, cs.set))}</span>
+      ${mine.includes(a) ? `<span class="tag">perso</span><span class="del" data-del="${esc(a)}" aria-label="Supprimer">×</span>` : i === 0 && cs.algs.length > 1 ? '<span class="tag top">le + utilisé</span>' : ''}</button>`).join('');
   }
   function tipFor(cs) {
     let t = '';

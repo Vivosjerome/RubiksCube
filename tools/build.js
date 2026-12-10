@@ -6,34 +6,9 @@ const RC = require('../js/cube.js');
 const { OLL, PLL } = require('../js/algs.js');
 const { Cube, CUBIES, parse, format, invertToks, simplify, ROT_INDEX } = RC;
 
-const isLL = i => CUBIES[i].h[1] === 1;
-function caseOf(alg) { return new Cube().apply(invertToks(parse(alg))).normalize(); }
-function f2lIntact(c, except) {
-  return c.m.every((m, i) => isLL(i) || (except && except.includes(i)) ||
-    (CUBIES[i].type === 'center' ? c.pos(i).join() === CUBIES[i].h.join() : m.join() === RC.I.join()));
-}
-function llKey(c, orientOnly) {
-  const sm = c.stickerMap(), out = [];
-  for (const k of Object.keys(sm).sort()) {
-    const [p] = k.split('|');
-    if (p.split(',')[1] !== '1') continue;
-    out.push(orientOnly ? (sm[k].color === 'U' ? 1 : 0) : sm[k].color);
-  }
-  return out.join('');
-}
-function classKey(alg, orientOnly) {
-  const inv = invertToks(parse(alg)); let best = null;
-  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
-    const c = new Cube();
-    if (a) c.turn({ base: 'U', q: a });
-    c.apply(inv);
-    if (b) c.turn({ base: 'U', q: b });
-    c.normalize();
-    const k = llKey(c, orientOnly);
-    if (best === null || k < best) best = k;
-  }
-  return best;
-}
+const M = require('../js/match.js');
+const { isLL, caseOf, f2lIntact, CORNER, EDGE, pairKeyAUF } = M;
+function classKey(alg, orientOnly) { return M.keyOf(alg, orientOnly ? 'oll' : 'pll').key; }
 
 let errors = 0;
 function check(list, kind) {
@@ -59,21 +34,8 @@ check(OLL, 'oll');
 check(PLL, 'pll');
 
 // ---------- Génération F2L (emplacement avant-droit) ----------
-const CORNER = CUBIES.findIndex(c => c.h.join() === '1,-1,1');
-const EDGE = CUBIES.findIndex(c => c.h.join() === '1,0,1');
 const F2L_IDX = CUBIES.map((c, i) => i).filter(i => !isLL(i) && CUBIES[i].type !== 'center');
 const key12 = m => F2L_IDX.map(i => String.fromCharCode(65 + ROT_INDEX[m[i].join()])).join('');
-
-// état abstrait = liste de matrices ; on applique les mouvements avec un cube
-function pairKeyAUF(c) {
-  let best = null;
-  for (let b = 0; b < 4; b++) {
-    const d = c.clone(); if (b) d.turn({ base: 'U', q: b });
-    const k = String.fromCharCode(65 + ROT_INDEX[d.m[CORNER].join()]) + String.fromCharCode(65 + ROT_INDEX[d.m[EDGE].join()]);
-    if (best === null || k < best) best = k;
-  }
-  return best;
-}
 
 // Tous les cas : coin (5 places x 3 orientations) x arête (5 places x 2)
 const cornerPlaces = ['1,1,1', '-1,1,1', '-1,1,-1', '1,1,-1', '1,-1,1'];
@@ -110,12 +72,18 @@ dfs(new Cube(), DEPTH, (c, seq) => {
   if (a.length < 12) a.push(seq.slice());
 });
 
+// "Coût" d'exécution approximatif : nombre de mouvements, F/B/L et rotations plus lents
 function score(toks) {
   let s = 0; let first = true;
   for (const t of toks) {
-    if (first && t.base === 'U') { first = false; s += 0.3; continue; }
-    first = false;
-    s += 1; if (t.base === 'F') s += 0.45; if (t.q === 2 && t.base !== 'U') s += 0.35;
+    const lead = first; first = false;
+    if (lead && t.base === 'U') { s += 0.3; continue; }
+    if ('xyz'.includes(t.base)) { s += lead ? 0.5 : 0.9; continue; }
+    s += 1;
+    if (t.base === 'F' || t.base === 'B') s += 0.45;
+    if (t.base === 'L' || t.base === 'D') s += 0.2;
+    if ('ud'.includes(t.base)) s += 0.5;
+    if (t.q === 2 && t.base !== 'U') s += 0.35;
   }
   return s;
 }
@@ -134,18 +102,8 @@ function solve(c) {
   return Object.values(uniq).sort((a, b) => score(a) - score(b)).slice(0, 3).map(format);
 }
 
-// Algos "humains" connus, préférés quand ils sont valides
-const KNOWN = ["U R U' R'", "U' F' U F", "F' U' F", "R U R'", "U' R U R' U2 R U' R'", "U F' U' F U2 F' U F",
-  "U' R U2 R' U2 R U' R'", "U F' U2 F U2 F' U F", "U' R U' R' U F' U' F", "U' R U R' U R U R'", "U F' U' F U' F' U' F",
-  "U' R U2 R' U F' U' F", "U F' U F U' F' U' F", "U' R U' R' U R U R'", "R U' R' U2 F' U' F", "R U2 R' U' R U R'",
-  "F' U2 F U F' U' F", "U R U2 R' U R U' R'", "U' F' U2 F U' F' U F", "U2 R U R' U R U' R'", "U2 F' U' F U' F' U F",
-  "R U R' U2 R U' R' U R U R'", "F U R U' R' F' R U' R'", "U' R' F R F' R U R'", "U R U' R' F R' F' R",
-  "R U' R' U R U' R'", "R U R' U' R U R'", "R' F R F' R U' R' U R U' R' U2 R U' R'", "R U' R' U' R U R' U2 R U' R'",
-  "R U R' U2 R U R' U' R U R'", "R U' R' U R U2 R' U R U' R'", "R U' R' U F' U F", "R U R' U' R U R' U' R U R'",
-  "U' R U' R' U2 R U' R'", "U R U R' U2 R U R'", "U' R U R' U' R U R' U' R U R'", "U F' U' F U F' U' F U F' U' F",
-  "R2 U2 F R2 F' U2 R' U R'", "U R U' R'  U' F' U F", "U2 R U' R' U' F' U F", "U' F' U F U R U' R'",
-  "U R U2 R' U2 R U' R'", "U2 R U R' U R U' R'", "R U' R' U' R U2 R' U' R U' R'", "F' U F U2 R U R'",
-  "R U R' U' U' R U R' U' R U R'", "U' R U R' U R U' R' U' R U' R'", "R U2 R U R' U R U2 R2", "U' F' U' F U F' U' F"];
+// Algos "humains" connus (emplacement avant-droit), préférés aux algos calculés
+const KNOWN = ["U R U' R'", "U' F' U F", "y' U' L' U L", "F' U' F", "y' L' U' L", "R U R'", "U' R U R' U2 R U' R'", "U F' U' F U2 F' U F", "d R' U' R U2 R' U R", "y' U L' U' L U2 L' U L", "U' R U2 R' U2 R U' R'", "U F' U2 F U2 F' U F", "d R' U2 R U2 R' U R", "y' U L' U2 L U2 L' U L", "U' R U' R' U F' U' F", "U' R U' R' d R' U' R", "U F' U F U' R U R'", "d R' U R U' R U R'", "U' R U R' U R U R'", "U F' U' F U' F' U' F", "d R' U' R U' R' U' R", "y' U L' U' L U' L' U' L", "U' R U2 R' U F' U' F", "U' R U2 R' d R' U' R", "U F' U2 F U' R U R'", "d R' U2 R U' R U R'", "R U' R' U R U' R' U2 R U' R'", "F' U F U' F' U F U2 F' U F", "y' L' U L U' L' U L U2 L' U L", "d R' U R U' R' U' R", "U F' U F U' F' U' F", "y' U L' U L U' L' U' L", "U' R U' R' U R U R'", "U F' U F U' F' U' F", "R U' R' U2 F' U' F", "R U' R' U2 y' R' U' R", "F' U F U2 R U R'", "y' R' U R U2 y R U R'", "R U2 R' U' R U R'", "F' U2 F U F' U' F", "y' R' U2 R U R' U' R", "U R U2 R' U R U' R'", "U' F' U2 F U' F' U F", "y' U' R' U2 R U' R' U R", "U2 R U R' U R U' R'", "U2 F' U' F U' F' U F", "y' U2 R' U' R U' R' U R", "U R U' R' U' R U' R' U R U' R'", "U2 R2 U2 R' U' R U' R2", "U' F' U F U F' U F U' F' U F", "F U R U' R' F' R U' R'", "R U R' U2 R U R' U' R U R'", "U F' U' F U2 F' U' F U F' U' F", "U' R' F R F' R U R'", "U R U' R' F R' F' R", "R U' R' U R U' R'", "F' U F U' F' U F", "y' R' U R U' R' U R", "R U R' U' R U R'", "F' U' F U F' U' F", "y' R' U' R U R' U' R", "U' R' F R F' R U' R'", "U F R' F' R F' U F", "U R U' R' U R U' R' U R U' R'", "R U R' U' R U R' U' R U R'", "F' U' F U F' U' F U F' U' F", "U' R U' R' U2 R U' R'", "U F' U F U2 F' U F", "d R' U R U2 R' U R", "U R U R' U2 R U R'", "U' F' U' F U2 F' U' F", "y' U' R' U' R U2 R' U' R", "U' R U R' U F' U' F", "U' R U R' d R' U' R", "U F' U' F U' R U R'", "U F' U' F d' F U F'", "R2 U2 F R2 F' U2 R' U R'", "R U2 R U R' U R U2 R2", "R U' R' U' R U R' U2 R U' R'", "R U' R' U R U2 R' U R U' R'", "R U R' U' R U2 R' U' R U R'", "F' U F U' F' U2 F U' F' U F", "R U' R' U2 R U R'", "R U' R' U' R U R' U2 R U' R'", "R U R' U2 R U' R' U R U R'", "r U' r' U2 r U r' R U R'", "R U' R' U F' U2 F U2 F' U F", "R' F R F' R U' R' U R U' R' U2 R U' R'", "R U' R' U F' U F", "R U R' U' F R' F' R", "R U' R' U F' U' F U' F' U' F", "R U' R' d R' U2 R U2 R' U R", "R U' R' U' R U R' U2 R U' R'", "R U R' U' U' R U R' U' R U R'", "U' R U R' U R U' R' U' R U' R'", "R U2 R U R' U R U2 R2", "U' F' U' F U F' U' F", "U F' U F U' F' U' F", "U2 F' U F U F' U2 F", "R U2 R' U R U' R'", "R U R' U' R U' R' U2 R U' R'", "F' U2 F U' F' U F", "U' R U2 R' U R U R'", "U F' U2 F U' F' U' F", "U2 R U' R' U' R U R'", "U2 F' U F U F' U' F", "R U R' U' U' R U R' U' R U R'", "U' R U' R' U R U' R' U R U R'", "U R U' R' U' F' U F", "U2 R U' R' U' F' U F", "U' F' U F U R U' R'", "R' D' R U' R' D R U R U' R'", "U F' U2 F U' F' U F", "U' R U2 R' U R U' R'", "R U' R' U F' U F U' F' U F", "R U F R U R' U' F' R'", "R U R' U' R U' R' U2 F' U' F"];
 
 const byCase = {};
 for (const alg of KNOWN) {
@@ -175,14 +133,27 @@ for (const k of Object.keys(cases)) {
   const gen = solve(cases[k]);
   const known = (byCase[k] || []).sort((a, b) => score(parse(a)) - score(parse(b)));
   const algs = [];
-  for (const a of known.concat(gen)) if (!algs.includes(a) && algs.length < 3) algs.push(a);
+  for (const a of known) if (!algs.includes(a) && algs.length < 4) algs.push(a);
+  if (!algs.length) for (const a of gen) if (algs.length < 2) algs.push(a);
+  if (!known.length) console.log('  (pas d\'algo humain connu, algo calculé : ' + algs[0] + ')');
   if (!algs.length) { console.log('✗ aucun algo pour ' + k); errors++; continue; }
   // vérification finale
   for (const a of algs) { const c = caseOf(a); if (!f2lIntact(c, [CORNER, EDGE]) || pairKeyAUF(c) !== k) { console.log('✗ F2L invalide ' + a); errors++; } }
-  out.push({ group: describe(caseOf(algs[0])), algs, len: score(parse(algs[0])) });
+  out.push({ key: k, group: describe(caseOf(algs[0])), algs, len: score(parse(algs[0])) });
 }
+// Numéros stables : un cas garde le numéro qu'il avait dans l'ancien js/f2l.js (la progression enregistrée en dépend)
+const prevNum = {};
+try {
+  delete require.cache[require.resolve('../js/f2l.js')];
+  for (const cs of require('../js/f2l.js')) prevNum[pairKeyAUF(caseOf(cs.algs[0]))] = cs.num;
+} catch (e) { }
+out.forEach(o => { o.num = prevNum[o.key]; });
+const used = new Set(out.map(o => o.num).filter(Boolean));
+let nextNum = 1;
 out.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || a.len - b.len);
-const F2L = out.map((o, i) => ({ id: 'f2l' + (i + 1), set: 'f2l', num: i + 1, name: 'F2L ' + (i + 1), group: o.group, algs: o.algs }));
+out.forEach(o => { if (!o.num) { while (used.has(nextNum)) nextNum++; o.num = nextNum; used.add(nextNum); } });
+out.sort((a, b) => a.num - b.num);
+const F2L = out.map(o => ({ id: 'f2l' + o.num, set: 'f2l', num: o.num, name: 'F2L ' + o.num, group: o.group, algs: o.algs }));
 fs.writeFileSync(path.join(__dirname, '../js/f2l.js'),
   '/* Généré par tools/build.js — ne pas modifier à la main */\n(function (root) {\n  const F2L = ' + JSON.stringify(F2L, null, 1) +
   ';\n  if (typeof module !== "undefined" && module.exports) module.exports = F2L; else root.F2L = F2L;\n})(typeof window !== "undefined" ? window : this);\n');

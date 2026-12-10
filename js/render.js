@@ -22,12 +22,12 @@
     let best = alg, bestN = 99;
     ['', " U", " U2", " U'"].forEach(s => {
       const a = alg + s;
-      const n = movedLL(new Cube().apply(invertToks(parse(a))).normalize());
+      const n = movedLL(RC.preState(a).normalize());
       if (n < bestN) { bestN = n; best = a; }
     });
     return (aufCache[alg] = best);
   }
-  function caseCube(alg) { return new Cube().apply(invertToks(parse(alg))).normalize(); }
+  function caseCube(alg) { return RC.preState(alg).normalize(); }
 
   /* ---------- Vue de dessus (dernière couche) ---------- */
   function llSVG(alg, set, opts) {
@@ -212,7 +212,7 @@
     load(alg, set) {
       this.stop();
       this.tokens = parse(alg);
-      this.caseCube = new Cube().apply(invertToks(this.tokens));
+      this.caseCube = RC.preState(this.tokens);
       this.index = 0;
       this.setCube(this.caseCube);
       this._step();

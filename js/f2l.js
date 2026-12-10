@@ -8,9 +8,7 @@
   "name": "F2L 1",
   "group": "Coin et arête en haut",
   "algs": [
-   "R U R'",
-   "R U' R' U' R U' R'",
-   "R U2 R' U R U2 R'"
+   "R U R'"
   ]
  },
  {
@@ -20,9 +18,7 @@
   "name": "F2L 2",
   "group": "Coin et arête en haut",
   "algs": [
-   "U R U' R'",
-   "R U' R' U' R U2 R' U' R U' R'",
-   "U2 R U' R'"
+   "U R U' R'"
   ]
  },
  {
@@ -32,9 +28,7 @@
   "name": "F2L 3",
   "group": "Coin et arête en haut",
   "algs": [
-   "F' U' F",
-   "U F' U' F",
-   "U2 R U2 R' F R' F' R"
+   "F' U' F"
   ]
  },
  {
@@ -44,9 +38,7 @@
   "name": "F2L 4",
   "group": "Coin et arête en haut",
   "algs": [
-   "U' F' U F",
-   "U2 F' U2 F",
-   "F R' F' R"
+   "U' F' U F"
   ]
  },
  {
@@ -56,9 +48,7 @@
   "name": "F2L 5",
   "group": "Coin et arête en haut",
   "algs": [
-   "U' R U' R' U R U R'",
-   "U2 R2 U R' U R U2 R2",
-   "U' R' U' F' U F R2 U R'"
+   "U' R U' R' U R U R'"
   ]
  },
  {
@@ -69,8 +59,9 @@
   "group": "Coin et arête en haut",
   "algs": [
    "U' R U R' U R U R'",
-   "U' R U R' U R U' R' U' R U' R'",
-   "U2 R U' R' U' R U R'"
+   "U2 R U' R' U' R U R'",
+   "U F' U F U' R U R'",
+   "U' R U R' U R U' R' U' R U' R'"
   ]
  },
  {
@@ -80,9 +71,7 @@
   "name": "F2L 7",
   "group": "Coin et arête en haut",
   "algs": [
-   "U' R U R' U2 R U' R'",
-   "R U R' U2 R U' R'",
-   "R U R' U' R U2 R'"
+   "U' R U R' U2 R U' R'"
   ]
  },
  {
@@ -92,9 +81,7 @@
   "name": "F2L 8",
   "group": "Coin et arête en haut",
   "algs": [
-   "U' R U2 R' U2 R U' R'",
-   "U R U2 R' U2 R U' R'",
-   "R U2 R' U2 R U' R'"
+   "U' R U2 R' U2 R U' R'"
   ]
  },
  {
@@ -104,9 +91,8 @@
   "name": "F2L 9",
   "group": "Coin et arête en haut",
   "algs": [
-   "R' U2 R2 U R2 U R",
    "U F' U2 F U' R U R'",
-   "R' U2 R2 U R' U' R' U2 R"
+   "R U' R' U R U' R' U2 R U' R'"
   ]
  },
  {
@@ -117,8 +103,7 @@
   "group": "Coin et arête en haut",
   "algs": [
    "R U' R' U2 F' U' F",
-   "U R F R U R' U' F' R'",
-   "U' F R' F' R U' F' U' F"
+   "R U' R' U2 y' R' U' R"
   ]
  },
  {
@@ -129,8 +114,8 @@
   "group": "Coin et arête en haut",
   "algs": [
    "F' U F U2 R U R'",
-   "U F' U F U2 R U R'",
-   "R' U2 R' U R' U' R U2 R"
+   "y' R' U R U2 y R U R'",
+   "R' D' R U' R' D R U R U' R'"
   ]
  },
  {
@@ -140,9 +125,9 @@
   "name": "F2L 12",
   "group": "Coin et arête en haut",
   "algs": [
+   "U' R U2 R' d R' U' R",
    "U' R U2 R' U F' U' F",
-   "R U2 R' U F' U' F",
-   "U F U2 F2 U' F2 U' F'"
+   "F' U F U' F' U F U2 F' U F"
   ]
  },
  {
@@ -152,9 +137,10 @@
   "name": "F2L 13",
   "group": "Coin et arête en haut",
   "algs": [
+   "U' R U' R' d R' U' R",
    "U' R U' R' U F' U' F",
-   "U F' U' F U' F' U' F",
-   "R U' R' U F' U' F"
+   "d R' U' R U' R' U' R",
+   "U F' U' F U' F' U' F"
   ]
  },
  {
@@ -164,9 +150,9 @@
   "name": "F2L 14",
   "group": "Coin et arête en haut",
   "algs": [
+   "d R' U2 R U2 R' U R",
    "U F' U2 F U2 F' U F",
-   "R2 U2 F R2 F' U2 R2",
-   "U F' U2 F U F' U2 F"
+   "R U' R' U F' U F U' F' U F"
   ]
  },
  {
@@ -176,9 +162,8 @@
   "name": "F2L 15",
   "group": "Coin et arête en haut",
   "algs": [
-   "U F' U' F U2 F' U F",
-   "R' U' R F R' F' U R",
-   "U F' U' F U F' U2 F"
+   "d R' U' R U2 R' U R",
+   "U F' U' F U2 F' U F"
   ]
  },
  {
@@ -188,9 +173,8 @@
   "name": "F2L 16",
   "group": "Coin et arête en haut",
   "algs": [
-   "U F' U F U' F' U' F",
-   "U2 F' U F U' F' U' F",
-   "U' F2 U' F U' F' U2 F2"
+   "d R' U R U' R' U' R",
+   "U F' U F U' F' U' F"
   ]
  },
  {
@@ -200,9 +184,7 @@
   "name": "F2L 17",
   "group": "Coin blanc en haut",
   "algs": [
-   "R U2 R' U' R U R'",
-   "U R U2 R' U' R U R'",
-   "U' R2 U2 F R F' U2 R2"
+   "R U2 R' U' R U R'"
   ]
  },
  {
@@ -212,9 +194,10 @@
   "name": "F2L 18",
   "group": "Coin blanc en haut",
   "algs": [
+   "R U2 R' U R U' R'",
    "U R U2 R' U R U' R'",
-   "U2 R U2 R' U R U' R'",
-   "U2 R U2 R' U2 R U2 R'"
+   "U' R U2 R' U R U' R'",
+   "U' R U' R' U R U' R' U R U R'"
   ]
  },
  {
@@ -224,9 +207,8 @@
   "name": "F2L 19",
   "group": "Coin blanc en haut",
   "algs": [
-   "U2 R U R' U R U' R'",
-   "U' F' U' F R U R'",
-   "U R U' R' U2 R U R'"
+   "R U' R' U2 R U R'",
+   "U2 R U R' U R U' R'"
   ]
  },
  {
@@ -236,9 +218,8 @@
   "name": "F2L 20",
   "group": "Coin blanc en haut",
   "algs": [
-   "F' U2 F U F' U' F",
-   "U F' U2 F U F' U' F",
-   "U' F2 U2 R' F' R U2 F2"
+   "y' R' U2 R U R' U' R",
+   "F' U2 F U F' U' F"
   ]
  },
  {
@@ -248,9 +229,10 @@
   "name": "F2L 21",
   "group": "Coin blanc en haut",
   "algs": [
+   "y' U' R' U2 R U' R' U R",
+   "F' U2 F U' F' U F",
    "U' F' U2 F U' F' U F",
-   "F' U2 F2 R' F' R",
-   "F' U2 F U' F' U F"
+   "U F' U2 F U' F' U F"
   ]
  },
  {
@@ -260,9 +242,8 @@
   "name": "F2L 22",
   "group": "Coin blanc en haut",
   "algs": [
-   "U2 F' U' F U' F' U F",
-   "U' R U R' F' U' F",
-   "U' F' U' F2 R' F' R"
+   "y' U2 R' U' R U' R' U R",
+   "U2 F' U' F U' F' U F"
   ]
  },
  {
@@ -273,8 +254,8 @@
   "group": "Coin blanc en haut",
   "algs": [
    "F U R U' R' F' R U' R'",
-   "U' F2 U2 F U F' U F2",
-   "R' F R F' U' F' U' F"
+   "U' F' U F U F' U F U' F' U F",
+   "U F' U' F U2 F' U' F U F' U' F"
   ]
  },
  {
@@ -284,9 +265,10 @@
   "name": "F2L 24",
   "group": "Coin blanc en haut",
   "algs": [
+   "U2 R2 U2 R' U' R U' R2",
    "R U R' U2 R U R' U' R U R'",
-   "U' R2 U2 R' U' R U' R2",
-   "U2 F R' F' R U R U R'"
+   "R U R' U' R U' R' U2 R U' R'",
+   "U R U' R' U' R U' R' U R U' R'"
   ]
  },
  {
@@ -296,9 +278,9 @@
   "name": "F2L 25",
   "group": "Coin en bas, arête en haut",
   "algs": [
-   "R U2 R' F' U2 F",
-   "F' U F2 R' F' R",
-   "R U2 R' U F' U F"
+   "y' R' U R U' R' U R",
+   "F' U F U' F' U F",
+   "R U R' U' F R' F' R"
   ]
  },
  {
@@ -308,9 +290,7 @@
   "name": "F2L 26",
   "group": "Coin en bas, arête en haut",
   "algs": [
-   "R U R' U' R U R'",
-   "R U2 R' U2 R U R'",
-   "U' F' U F R U R'"
+   "R U R' U' R U R'"
   ]
  },
  {
@@ -320,9 +300,7 @@
   "name": "F2L 27",
   "group": "Coin en bas, arête en haut",
   "algs": [
-   "R U' R' U R U' R'",
-   "U F' U2 F R U2 R'",
-   "U R U' R' U R U' R'"
+   "R U' R' U R U' R'"
   ]
  },
  {
@@ -345,8 +323,7 @@
   "group": "Coin en bas, arête en haut",
   "algs": [
    "U' R' F R F' R U R'",
-   "U' F' U F U R U' R'",
-   "R' F R F' R U R'"
+   "U' F' U F U R U' R'"
   ]
  },
  {
@@ -356,9 +333,9 @@
   "name": "F2L 30",
   "group": "Coin en bas, arête en haut",
   "algs": [
-   "U' F' U' F U F' U' F",
-   "U2 R U' R' F' U' F",
-   "U R' F R F2 U' F"
+   "y' R' U' R U R' U' R",
+   "F' U' F U F' U' F",
+   "U' F' U' F U F' U' F"
   ]
  },
  {
@@ -370,6 +347,7 @@
   "algs": [
    "U R U R' U2 R U R'",
    "U' R U2 R' U R U R'",
+   "d R' U R U2 R' U R",
    "U F' U F U2 F' U F"
   ]
  },
@@ -381,8 +359,9 @@
   "group": "Coin en haut, arête en bas",
   "algs": [
    "U' R U' R' U2 R U' R'",
-   "R U' R' U2 R U' R'",
-   "R U' R' U' R U2 R'"
+   "y' U' R' U' R U2 R' U' R",
+   "U' F' U' F U2 F' U' F",
+   "U F' U2 F U' F' U' F"
   ]
  },
  {
@@ -393,8 +372,8 @@
   "group": "Coin en haut, arête en bas",
   "algs": [
    "R U' R' U F' U F",
-   "F' U2 F R U R'",
-   "U F' U F R U2 R'"
+   "U' R' F R F' R U' R'",
+   "U F R' F' R F' U F"
   ]
  },
  {
@@ -404,9 +383,8 @@
   "name": "F2L 34",
   "group": "Coin en haut, arête en bas",
   "algs": [
-   "R U R' U F' U' F",
-   "U' R U R' F R' F' R",
-   "U' R U' R' U' F' U' F"
+   "U' R U R' d R' U' R",
+   "U' R U R' U F' U' F"
   ]
  },
  {
@@ -417,8 +395,7 @@
   "group": "Coin en haut, arête en bas",
   "algs": [
    "U F' U' F U' R U R'",
-   "U2 F' U' F U R U' R'",
-   "U2 F' U F U R U R'"
+   "U F' U' F d' F U F'"
   ]
  },
  {
@@ -429,8 +406,8 @@
   "group": "Coin en haut, arête en bas",
   "algs": [
    "R U R' U' R U R' U' R U R'",
-   "U' R U R' U' R U R' U' R U R'",
-   "U F' U' F U F' U' F U F' U' F"
+   "U R U' R' U R U' R' U R U' R'",
+   "F' U' F U F' U' F U F' U' F"
   ]
  },
  {
@@ -441,8 +418,8 @@
   "group": "Coin et arête dans le slot",
   "algs": [
    "R U2 R U R' U R U2 R2",
-   "R U R' U2 R U' R' U R U R'",
-   "R U' R' U R U2 R' U R U' R'"
+   "R U' R' U R U2 R' U R U' R'",
+   "R U R' U2 R U' R' U R U R'"
   ]
  },
  {
@@ -453,8 +430,7 @@
   "group": "Coin et arête dans le slot",
   "algs": [
    "R U F R U R' U' F' R'",
-   "U R U F R U R' U' F' R'",
-   "U' R U F R U R' U' F' R'"
+   "R U R' U' R U' R' U2 F' U' F"
   ]
  },
  {
@@ -464,9 +440,8 @@
   "name": "F2L 39",
   "group": "Coin et arête dans le slot",
   "algs": [
-   "R F U R U' R' F' U' R'",
-   "U R F U R U' R' F' U' R'",
-   "U' R F U R U' R' F' U' R'"
+   "r U' r' U2 r U r' R U R'",
+   "R U' R' U F' U' F U' F' U' F"
   ]
  },
  {
@@ -477,8 +452,9 @@
   "group": "Coin et arête dans le slot",
   "algs": [
    "R2 U2 F R2 F' U2 R' U R'",
-   "R' F R F' R U' R' U R U' R' U2 R U' R'",
-   "R U' R U2 F R2 F' U2 R2"
+   "R U' R' d R' U2 R U2 R' U R",
+   "R U' R' U F' U2 F U2 F' U F",
+   "R' F R F' R U' R' U R U' R' U2 R U' R'"
   ]
  },
  {
@@ -489,8 +465,8 @@
   "group": "Coin et arête dans le slot",
   "algs": [
    "R U' R' U' R U R' U2 R U' R'",
-   "R2 U2 R' U' R U' R' U2 R'",
-   "U R2 U2 R' U' R U' R' U2 R'"
+   "R U R' U' R U2 R' U' R U R'",
+   "F' U F U' F' U2 F U' F' U F"
   ]
  }
 ];

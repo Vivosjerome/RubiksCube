@@ -173,6 +173,24 @@
   const ROT_INDEX = {};
   ROTATIONS.forEach((r, i) => { ROT_INDEX[r.join()] = i; });
 
+  // Algo + rotation finale qui ramène le cube dans son orientation de départ.
+  // Indispensable pour calculer le cas d'un algo qui finit tourné (ex. « x L2 D2 … » sans x' à la fin).
+  const ROT_FIX = [];
+  ['', 'z', "z'", 'z2', 'x', "x'"].forEach(a => ['', 'y', "y'", 'y2'].forEach(b => ROT_FIX.push(parse((a + ' ' + b).trim()))));
+  function closeRot(alg) {
+    const toks = typeof alg === 'string' ? parse(alg) : alg;
+    const c = new Cube().apply(toks);
+    const ui = CUBIES.findIndex(x => x.type === 'center' && x.faces[0] === 'U');
+    const fi = CUBIES.findIndex(x => x.type === 'center' && x.faces[0] === 'F');
+    for (const fix of ROT_FIX) {
+      const d = c.clone().apply(fix);
+      if (d.pos(ui).join() === '0,1,0' && d.pos(fi).join() === '0,0,1') return toks.concat(fix);
+    }
+    return toks;
+  }
+  // État de départ du cas résolu par l'algo (orientation standard)
+  function preState(alg) { return new Cube().apply(invertToks(closeRot(alg))); }
+
   // ---------- Mélanges ----------
   function scramble(len) {
     len = len || 20;
@@ -188,7 +206,7 @@
     return format(out);
   }
 
-  const API = { Cube, CUBIES, FACES, NORMAL, COLORS, MOVES, ROTATIONS, ROT_INDEX, parse, format, tokStr, invert, invertToks, simplify, mulMat, mulVec, rotMat, faceOf, scramble, I };
+  const API = { closeRot, preState, Cube, CUBIES, FACES, NORMAL, COLORS, MOVES, ROTATIONS, ROT_INDEX, parse, format, tokStr, invert, invertToks, simplify, mulMat, mulVec, rotMat, faceOf, scramble, I };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.RC = API;
 })(typeof window !== 'undefined' ? window : this);

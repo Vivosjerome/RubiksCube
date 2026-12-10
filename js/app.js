@@ -170,6 +170,7 @@
     const groups = [['Faces', 'RLUDFB'], ['Doubles couches', 'rludfb'], ['Tranches', 'MES'], ['Rotations du cube', 'xyz']];
     view.innerHTML = `
       <div class="head"><div><div class="eyebrow">Les bases</div><h1>Notation</h1></div></div>
+      <div class="seg" style="margin-bottom:12px"><a href="#notation" class="on">Notation</a><a href="#fingers" class="">Doigtés</a></div>
       <div class="stage"><div class="scene" id="notCube"></div><span class="hint">glisse pour tourner</span></div>
       <div class="card" style="margin-top:12px">
         <div class="row" style="justify-content:space-between"><h2 id="mvTitle"></h2><div class="seg" id="mods" style="width:150px">
@@ -260,6 +261,7 @@
   PAGES.fingers = function () {
     view.innerHTML = `
       <div class="head"><div><div class="eyebrow">Aller plus vite</div><h1>Doigtés</h1></div></div>
+      <div class="seg" style="margin-bottom:12px"><a href="#notation" class="">Notation</a><a href="#fingers" class="on">Doigtés</a></div>
       <p class="mute" style="margin-top:-4px">Quel doigt pour quel mouvement. Le but : enchaîner sans jamais lâcher ni repositionner le cube.</p>
       <div class="stage"><div class="scene" id="fgCube"></div><span class="hint">glisse pour tourner</span></div>
       <div class="card" style="margin-top:12px"><h2 id="fgTitle"></h2><div id="fgSeq" class="fgseq"></div><p class="desc" id="fgDesc"></p></div>

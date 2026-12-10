@@ -196,3 +196,18 @@ body.running .tabbar, body.running .hide-run { opacity: 0; pointer-events: none;
 @media (min-width: 700px) {
   .stage .scene { height: 380px; }
 }
+
+/* Doigtés */
+.fg { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; flex: none; }
+.fg.d { background: rgba(124,92,255,.22); color: #c9bfff; }
+.fg.g { background: rgba(255,150,60,.2); color: #ffc48f; }
+.fg.b { background: rgba(255,255,255,.08); color: var(--mute); }
+.fgrow { flex-wrap: wrap; row-gap: 6px; }
+.fgrow b.algtext { width: 52px; font-size: 15px; }
+.fgrow .fgtxt { flex-basis: 100%; font-size: 13px; color: var(--mute); line-height: 1.4; }
+.fgseq { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.fgseq:empty { display: none; }
+.fgtok { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 5px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); min-width: 52px; transition: all .15s; }
+.fgtok b { font: 800 15px ui-monospace, Menlo, Consolas, monospace; }
+.fgtok.done { opacity: .45; }
+.fgtok.cur { border-color: rgba(124,92,255,.8); background: rgba(124,92,255,.18); transform: translateY(-2px); }

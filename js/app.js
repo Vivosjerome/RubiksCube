@@ -94,7 +94,7 @@
     view.onclick = null;
     killPlayers();
     document.body.classList.remove('running');
-    tabs.forEach(a => a.classList.toggle('on', a.dataset.tab === page));
+    tabs.forEach(a => a.classList.toggle('on', a.dataset.tab === (page === 'fingers' ? 'notation' : page)));
     view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
     (PAGES[page] || PAGES.home)(arg);
     window.scrollTo(0, 0);
@@ -126,6 +126,7 @@
       <div class="group-title"><h3>Parcours de remise à niveau</h3><span>dans l'ordre</span></div>
       <div class="path">
         <a class="step" href="#notation"><div><b>La notation</b><small>R, U, F, M, r, x, y… chaque mouvement animé</small></div><span class="chev">›</span></a>
+        <a class="step" href="#fingers"><div><b>Les doigtés</b><small>Quel doigt pour U, U2, M2, F… et les enchaînements rapides</small></div><span class="chev">›</span></a>
         <a class="step" href="#method"><div><b>La méthode CFOP</b><small>Croix, F2L, OLL, PLL : les principes et les astuces</small></div><span class="chev">›</span></a>
         <a class="step" href="#algs/f2l"><div><b>F2L</b><small>Commence par les cas simples, puis les 41</small></div><span class="chev">›</span></a>
         <a class="step" href="#method/2look"><div><b>OLL et PLL en 2 temps</b><small>16 algos pour tout résoudre rapidement</small></div><span class="chev">›</span></a>
@@ -185,7 +186,8 @@
         <p class="mute">Les parenthèses dans un algo, par exemple (R U R' U'), regroupent juste les mouvements qu'on enchaîne d'un seul geste.</p>
       </div>
       <div class="group-title"><h3>Triggers à connaître par cœur</h3><span>touche pour voir</span></div>
-      <div id="trigs">${TRIGGERS.map(([n, a], i) => `<button class="trig" data-trig="${i}"><b>${n}</b><span class="algtext">${a}</span></button>`).join('')}</div>`;
+      <div id="trigs">${TRIGGERS.map(([n, a], i) => `<button class="trig" data-trig="${i}"><b>${n}</b><span class="algtext">${a}</span></button>`).join('')}</div>
+      <a class="step" href="#fingers" style="margin-top:14px"><div><b>Et avec quels doigts ?</b><small>Les doigtés pour exécuter tout ça vite</small></div><span class="chev">›</span></a>`;
     const p = makePlayer($('#notCube'), { rx: -24, ry: -34, speed: 0.8 });
     const show = () => {
       const mv = notationMove + notationMod;
@@ -213,6 +215,120 @@
       }
     };
     show();
+  };
+
+  /* ---------- Doigtés (fingertricks) ---------- */
+  // doigt -> [nom complet, nom court, main]
+  const FG = {
+    wR: ['Poignet droit', 'Poignet D', 'd'], wL: ['Poignet gauche', 'Poignet G', 'g'], wB: ['Les deux mains', '2 mains', 'b'],
+    iR: ['Index droit', 'Index D', 'd'], iL: ['Index gauche', 'Index G', 'g'],
+    iiR: ['Index puis majeur droits', '2 doigts D', 'd'], tR: ['Pouce droit', 'Pouce D', 'd'],
+    rL: ['Annulaire gauche', 'Annul. G', 'g'], rR: ['Annulaire droit', 'Annul. D', 'd'], rrL: ['Annulaire puis majeur gauches', '2 doigts G', 'g']
+  };
+  const FMOVES = [
+    ['R', 'R', 'wR', 'Le poignet droit tourne vers le haut. Les doigts ne lâchent pas le cube : pouce devant, doigts derrière.'],
+    ["R'", "R'", 'wR', 'Le poignet droit tourne vers le bas.'],
+    ['R2', 'R2', 'wR', 'Un seul grand mouvement de poignet. Le sens n\'a pas d\'importance : prends celui qui te laisse dans la bonne prise pour la suite.'],
+    ["L L'", "L'", 'wL', 'Pareil avec le poignet gauche : L\' fait monter l\'avant, L le fait descendre.'],
+    ['U', 'U', 'iR', 'L\'index droit pousse le coin avant-droit du dessus vers la gauche, d\'un petit coup sec (<i>flick</i>). Le poignet ne bouge pas.'],
+    ["U'", "U'", 'iL', 'L\'index gauche pousse le coin avant-gauche du dessus vers la droite.'],
+    ['U2', 'U2', 'iiR', '<b>Double flick</b> : l\'index pousse, le majeur enchaîne aussitôt. Ça marche aussi avec l\'index puis le majeur gauches (même résultat). Prends la main qui est libre.'],
+    ['F', 'F', 'iR', 'L\'index droit, posé sur le côté droit de la face avant, la tire vers le bas.'],
+    ["F'", "F'", 'iL', 'L\'index gauche tire vers le bas le côté gauche de la face avant. Autre option : le pouce droit pousse vers le haut le côté droit.'],
+    ['D', 'D', 'rL', 'L\'annulaire gauche, à l\'arrière de la couche du bas, la tire vers la gauche.'],
+    ["D'", "D'", 'rR', 'L\'annulaire droit, à l\'arrière de la couche du bas, la tire vers la droite.'],
+    ["M'", "M'", 'rL', 'L\'annulaire gauche, en bas à l\'arrière de la tranche du milieu, la tire vers le bas : l\'avant de la tranche monte. Les paumes tiennent R et L.'],
+    ['M', 'M', 'rL', 'L\'autre sens : l\'annulaire pousse la tranche vers le haut par l\'arrière, ou un pouce la tire vers le bas par l\'avant. Moins naturel que M\'.'],
+    ['M2', 'M2', 'rrL', 'Double flick à l\'arrière : annulaire puis majeur gauches. Le sens n\'a pas d\'importance. C\'est le geste des U, H et Z perms.'],
+    ["r r'", 'r', 'wR', 'Comme R, au poignet, en prenant les deux couches de droite.'],
+    ["B B'", 'B', 'rR', 'Rares en CFOP. L\'annulaire droit pousse vers le haut (B) ou tire vers le bas (B\') le côté droit de la face arrière.'],
+    ['x y', 'y', 'wB', 'Rotations du cube : à éviter. Une rotation coûte autant que 2 ou 3 mouvements. Mieux vaut un U ou un algo sans rotation.']
+  ];
+  const FTRIGS = [
+    ['Sexy move', "R U R' U'", 'wR iR wR iL'],
+    ['Insertion', "U R U' R'", 'iR wR iL wR'],
+    ['Paire', "R U' R'", 'wR iL wR'],
+    ['Sune', "R U R' U R U2 R'", 'wR iR wR iR wR iiR wR'],
+    ['Anti-sune', "R U2 R' U' R U' R'", 'wR iiR wR iL wR iL wR'],
+    ['Sledgehammer', "R' F R F'", 'wR iR wR iL'],
+    ['OLL 45', "F R U R' U' F'", 'iR wR iR wR iL iL'],
+    ['Ua perm', "M2 U M U2 M' U M2", 'rrL iR rL iiR rL iR rrL'],
+    ['H perm', "M2 U M2 U2 M2 U M2", 'rrL iR rrL iiR rrL iR rrL'],
+    ['T perm', "R U R' U' R' F R2 U' R' U' R U R' F'", 'wR iR wR iL wR iR wR iL wR iL wR iR wR iL']
+  ];
+  const fgTag = k => `<span class="fg ${FG[k][2]}">${FG[k][1]}</span>`;
+  PAGES.fingers = function () {
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">Aller plus vite</div><h1>Doigtés</h1></div></div>
+      <p class="mute" style="margin-top:-4px">Quel doigt pour quel mouvement. Le but : enchaîner sans jamais lâcher ni repositionner le cube.</p>
+      <div class="stage"><div class="scene" id="fgCube"></div><span class="hint">glisse pour tourner</span></div>
+      <div class="card" style="margin-top:12px"><h2 id="fgTitle"></h2><div id="fgSeq" class="fgseq"></div><p class="desc" id="fgDesc"></p></div>
+
+      <div class="group-title"><h3>La prise de base</h3></div>
+      <div class="card prose">
+        <ul>
+          <li><b>Pouces</b> sur la face avant, vers le milieu/bas.</li>
+          <li><b>Index</b> posés sur le dessus, près des coins avant : ce sont eux qui font les U.</li>
+          <li><b>Majeurs, annulaires</b> derrière le cube : ils tiennent et font les D, les M et les doubles flicks.</li>
+          <li><b>R et L se font au poignet</b>, pas en tournant le bras ni en lâchant la face.</li>
+          <li>Tiens le cube <b>sans serrer</b> : une main crispée est lente et se fatigue vite.</li>
+        </ul>
+      </div>
+
+      <div class="group-title"><h3>Chaque mouvement</h3><span>touche pour voir</span></div>
+      <div id="fgMoves">${FMOVES.map((m, i) => `<button class="trig fgrow" data-fm="${i}"><b class="algtext">${m[0]}</b>${fgTag(m[2])}<span class="fgtxt">${m[3]}</span></button>`).join('')}</div>
+
+      <div class="group-title"><h3>Les enchaînements</h3><span>doigt par doigt</span></div>
+      <div id="fgTrigs">${FTRIGS.map((t, i) => `<button class="trig" data-ft="${i}"><b>${t[0]}</b><span class="algtext">${t[1]}</span></button>`).join('')}</div>
+
+      <div class="group-title"><h3>Les règles pour être rapide</h3></div>
+      <div class="card prose">
+        <ul>
+          <li><b>Après un R → U avec l'index droit. Après un R' → U' avec l'index gauche.</b> C'est la base du sexy move et de 80 % des algos.</li>
+          <li><b>U2, M2, R2 : le sens n'a pas d'importance.</b> Choisis toujours le sens ou la main qui t'évite de te repositionner.</li>
+          <li><b>Zéro « regrip »</b> : si tu dois repositionner tes mains au milieu d'un algo, cherche un autre doigté (ou une autre version de l'algo dans la liste).</li>
+          <li><b>Évite les rotations</b> (y, x) : en F2L, un <span class="kbd">U</span> ou un algo avec <span class="kbd">F</span> est presque toujours plus rapide qu'un <span class="kbd">y</span>.</li>
+          <li><b>Lent et fluide d'abord.</b> Exécute l'algo lentement, sans pause entre les mouvements ; la vitesse vient toute seule. Les pauses coûtent plus cher que des doigts lents.</li>
+          <li><b>Par morceaux</b> : apprends les algos comme des triggers enchaînés (ex. T perm = sexy move + sledgehammer + …), pas mouvement par mouvement.</li>
+          <li><b>Ne regarde pas tes mains</b> : pendant qu'un algo se fait « tout seul », tes yeux cherchent déjà la pièce suivante (<i>look-ahead</i>).</li>
+          <li><b>Le cube compte</b> : un cube magnétique bien réglé et lubrifié rend les flicks beaucoup plus faciles.</li>
+        </ul>
+      </div>`;
+    const p = makePlayer($('#fgCube'), { rx: -24, ry: -34, speed: 0.8 });
+    const seq = $('#fgSeq');
+    let labels = null;
+    const drawSeq = () => {
+      if (!labels) { seq.innerHTML = ''; return; }
+      seq.innerHTML = p.tokens.map((t, i) => `<span class="fgtok ${i < p.index ? 'done' : ''} ${i === p.index && p.anim ? 'cur' : ''}"><b>${RC.tokStr(t)}</b>${fgTag(labels[i])}</span>`).join('');
+    };
+    p.opts.onStep = drawSeq;
+    const origAnim = p.animate.bind(p);
+    p.animate = (tok, cb) => { origAnim(tok, cb); drawSeq(); };
+    const showMove = i => {
+      const m = FMOVES[i];
+      labels = null; p.opts.onEnd = null;
+      $$('.trig').forEach(b => b.classList.toggle('on', b.dataset.fm === String(i)));
+      $('#fgTitle').innerHTML = `<span class="grad">${m[0]}</span> · ${FG[m[2]][0]}`;
+      $('#fgDesc').innerHTML = m[3];
+      drawSeq();
+      p.demo(m[1]);
+    };
+    view.onclick = e => {
+      const fm = e.target.closest('[data-fm]'), ft = e.target.closest('[data-ft]');
+      if (fm) { showMove(+fm.dataset.fm); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (ft) {
+        const [n, a, l] = FTRIGS[+ft.dataset.ft];
+        p.stopDemo();
+        $$('.trig').forEach(b => b.classList.toggle('on', b === ft));
+        $('#fgTitle').innerHTML = `<span class="grad">${n}</span>`;
+        $('#fgDesc').textContent = 'Le doigt de chaque mouvement est indiqué dessous. Répète-le lentement en suivant les doigts, puis accélère.';
+        labels = l.split(' ');
+        p.tokens = RC.parse(a); p.caseCube = new RC.Cube(); p.reset(); p.play();
+        p.opts.onEnd = () => setTimeout(() => { if ($('.trig.on') === ft) { p.reset(); p.play(); } }, 1100);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    showMove(0);
   };
 
   /* ---------- Méthode ---------- */

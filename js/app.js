@@ -129,6 +129,7 @@
         <a class="step" href="#fingers"><div><b>Les doigtés</b><small>Quel doigt pour U, U2, M2, F… et les enchaînements rapides</small></div><span class="chev">›</span></a>
         <a class="step" href="#train/sens"><div><b>Exercice : le sens des mouvements</b><small>R, L', D, B… trouve le bon sens sans réfléchir</small></div><span class="chev">›</span></a>
         <a class="step" href="#method"><div><b>La méthode CFOP</b><small>Croix, F2L, OLL, PLL : les principes et les astuces</small></div><span class="chev">›</span></a>
+        <a class="step" href="#train/boucle"><div><b>Exercice : la croix en boucle</b><small>Petits mélanges qui s'enchaînent, chrono et croix la plus courte</small></div><span class="chev">›</span></a>
         <a class="step" href="#train/croix"><div><b>Exercice : croix et F2L</b><small>Un mélange, ton cube vérifié, puis la croix la plus courte et les paires</small></div><span class="chev">›</span></a>
         <a class="step" href="#algs/f2l"><div><b>F2L</b><small>Commence par les cas simples, puis les 41</small></div><span class="chev">›</span></a>
         <a class="step" href="#method/2look"><div><b>OLL et PLL en 2 temps</b><small>16 algos pour tout résoudre rapidement</small></div><span class="chev">›</span></a>
@@ -646,12 +647,12 @@
   const TR = { scr: RC.scramble(20), pick: 0, res: null, show: store.get('trShow', { check: false, sol: false }) };
 
   PAGES.train = function (arg) {
-    const sub = arg === 'croix' ? 'croix' : 'sens';
+    const sub = ['croix', 'boucle'].includes(arg) ? arg : 'sens';
     view.innerHTML = `
-      <div class="head"><div><div class="eyebrow">Entraînement</div><h1>Exercices</h1></div></div>
-      <div class="seg" style="margin-bottom:12px"><a href="#train/sens" class="${sub === 'sens' ? 'on' : ''}">Sens des mouvements</a><a href="#train/croix" class="${sub === 'croix' ? 'on' : ''}">Croix et F2L</a></div>
+      <div class="head hide-run"><div><div class="eyebrow">Entraînement</div><h1>Exercices</h1></div></div>
+      <div class="seg hide-run" style="margin-bottom:12px"><a href="#train/sens" class="${sub === 'sens' ? 'on' : ''}">Sens des coups</a><a href="#train/boucle" class="${sub === 'boucle' ? 'on' : ''}">Croix en boucle</a><a href="#train/croix" class="${sub === 'croix' ? 'on' : ''}">Croix + F2L</a></div>
       <div id="trBody"></div>`;
-    (sub === 'sens' ? trainDirs : trainCross)($('#trBody'));
+    ({ sens: trainDirs, croix: trainCross, boucle: trainLoop })[sub]($('#trBody'));
   };
 
   /* --- Sens des mouvements --- */
@@ -844,7 +845,7 @@
     function crossInfo(R, steps) {
       const alts = R.cross.sols.map((s, k) => `<button class="chip ${k === TR.pick ? 'on' : ''}" data-pick="${k}">${RC.format(s)}</button>`).join('');
       return `<p class="mute" style="font-size:13px;margin:8px 0">C'est la croix la plus courte possible : <b>${R.cross.depth} coups</b> (calculée en essayant toutes les combinaisons, il y a ${R.cross.count >= 3000 ? 'plus de 3000' : R.cross.count} solutions de ${R.cross.depth} coups). Parmi elles, celle-ci évite au maximum B et D, plus durs à faire avec les doigts.</p>
-        <ol class="crosssteps">${steps.map((s, k) => `<li><b>${RC.tokStr(s.tok)}</b> ${s.gained.length ? `<span class="good">→ ${s.gained.join(', ')} ${s.gained.length > 1 ? 'placées' : 'placée'}</span>` : s.lost.length ? `<span class="mute">(déplace ${s.lost.join(', ')}, remise plus tard)</span>` : '<span class="mute">prépare</span>'}${k === steps.length - 1 ? ' <span class="good">✓ croix finie</span>' : ` <span class="mute">· ${s.n}/4</span>`}</li>`).join('')}</ol>
+        <ol class="crosssteps">${steps.map((s, k) => `<li><b>${RC.tokStr(s.tok)}</b> ${s.gained.length ? `<span class="good">→ ${s.gained.join(', ')} ${s.gained.length > 1 ? 'placées' : 'placée'}</span>` : s.lost.length ? `<span class="mute">(déplace ${s.lost.join(', ')}, remise plus tard)</span>` : k === steps.length - 1 ? '<span class="good">→ aligne toutes les arêtes avec les centres</span>' : '<span class="mute">prépare</span>'}${k === steps.length - 1 ? ' <span class="good">✓</span>' : ` <span class="mute">· ${s.n}/4</span>`}</li>`).join('')}</ol>
         <p class="mute" style="font-size:12.5px;margin:4px 0">« Placée » = bien placée par rapport aux autres arêtes blanches. Les arêtes peuvent être justes entre elles avant d'être alignées avec les centres : un dernier D ou D' les aligne toutes d'un coup.</p>
         ${R.cross.sols.length > 1 ? `<div class="mute" style="font-size:12.5px;margin:6px 0 4px">Autres croix de ${R.cross.depth} coups :</div><div class="chips" style="flex-wrap:wrap">${alts}</div>` : ''}`;
     }
@@ -924,6 +925,121 @@
         case 'next': p.pause(); p.stepFwd(); break;
         case 'prev': p.pause(); p.stepBack(); break;
         case 'reset': p.reset(); break;
+      }
+    };
+  }
+
+  /* --- Croix en boucle --- */
+  const XLEV = { facile: [2, 4, 'Facile', '2 à 4 coups'], moyen: [5, 6, 'Moyen', '5 ou 6 coups'], dur: [7, 8, 'Difficile', '7 ou 8 coups'] };
+  const XC = { level: store.get('xcLevel', 'moyen'), cur: null, n: 0, phase: 'scr', t0: 0, ms: null, check: false, sol: false, pick: 0, times: store.get('xcTimes', []), showN: store.get('xcShowN', true) };
+  function xcNew() {
+    const [lo, hi] = XLEV[XC.level];
+    XC.cur = SOLVE.crossScramble(lo, hi);
+    XC.n++; XC.phase = 'scr'; XC.ms = null; XC.check = false; XC.sol = false; XC.pick = 0;
+  }
+  function trainLoop(box) {
+    if (!XC.cur) xcNew();
+    const cube = new RC.Cube().apply(XC.cur.scr);
+    const cross = SOLVE.solveCross(cube, 3);
+    if (XC.pick >= cross.sols.length) XC.pick = 0;
+    const sol = cross.sols[XC.pick];
+    const steps = SOLVE.crossSteps(cube, sol);
+    const last = XC.times.slice(0, 5), avg = last.length ? last.reduce((a, t) => a + t.ms, 0) / last.length : null;
+    const best = XC.times.length ? Math.min(...XC.times.map(t => t.ms)) : null;
+    const showStage = XC.check || XC.sol;
+    box.innerHTML = `
+      <details class="card prose crosstips hide-run"><summary><b>Comment ça marche</b></summary>
+        <ol>
+          <li>Pars d'un cube <b>résolu</b> (ou juste avec la croix blanche faite), <b>jaune en haut, vert devant</b>.</li>
+          <li>Fais le petit mélange, puis touche le chrono et refais la croix <b>en bas</b>, sans tourner le cube.</li>
+          <li>Touche n'importe où pour arrêter : la solution la plus courte s'affiche. Compare avec ce que tu as fait.</li>
+          <li>Vérifie que ta croix est bien finie (alignée avec les centres), puis « Mélange suivant » : on enchaîne.</li>
+        </ol>
+        <p class="mute" style="font-size:13px">Le reste du cube n'a aucune importance, il se mélange au fil des tours. Seules les 4 arêtes blanches comptent.</p>
+      </details>
+      <div class="seg hide-run" style="margin-top:12px" id="xcLev">${Object.keys(XLEV).map(k => `<button data-lev="${k}" class="${XC.level === k ? 'on' : ''}">${XLEV[k][2]}<br><small class="mute" style="font-weight:600;font-size:11px">${XLEV[k][3]}</small></button>`).join('')}</div>
+      <div class="card stack hide-run" style="margin-top:12px">
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">Mélange n°${XC.n}</span>
+          <label class="toggle" style="font-size:12.5px"><input type="checkbox" id="xcShowN" ${XC.showN ? 'checked' : ''}> objectif</label></div>
+        <div class="bigmoves">${RC.parse(XC.cur.scr).map(t => `<span><b>${RC.tokStr(t)}</b></span>`).join('')}</div>
+        ${XC.showN ? `<p style="text-align:center;margin:0">Objectif : la croix en <b class="grad" style="font-size:20px">${cross.depth} coup${cross.depth > 1 ? 's' : ''}</b></p>` : ''}
+      </div>
+      <div class="timer-zone ${XC.phase === 'done' ? '' : ''}" id="xz" style="margin-top:12px;min-height:22vh">
+        <div class="time" id="xzTime">${XC.ms != null ? fmt(XC.ms) : '0.00'}</div>
+        <div class="mute hide-run" style="margin-top:8px;font-size:13px">${XC.phase === 'done' ? 'Croix faite ! Touche « Mélange suivant » pour continuer' : 'Mélange fait ? Touche ici pour lancer le chrono'}</div>
+      </div>
+      <div class="row hide-run" style="justify-content:center;flex-wrap:wrap;margin-top:12px">
+        ${XC.sol ? '' : `<button class="btn" data-xc="check">${XC.check ? 'Cacher' : 'Vérifier mon mélange'}</button><button class="btn" data-xc="sol">Voir la solution</button>`}
+        <button class="btn primary" data-xc="next">Mélange suivant ›</button>
+      </div>
+      <div class="hide-run" ${showStage ? '' : 'hidden'}>
+        <p class="mute" style="text-align:center;font-size:13px;margin:12px 0 6px">${XC.sol ? 'La solution, vue par en dessous (seules les pièces blanches comptent)' : 'Ton cube vu par en dessous : seules les arêtes blanches comptent'}</p>
+        <div class="stage"><div class="scene" id="xcCube"></div><span class="hint">glisse · double-tap = recentrer</span></div>
+        ${XC.sol ? `<div class="controls">
+          <button class="btn icon" data-act="reset" aria-label="Recommencer">${ICON.reset}</button>
+          <button class="btn icon" data-act="prev" aria-label="Mouvement précédent">${ICON.prev}</button>
+          <button class="btn icon big primary" data-act="play" aria-label="Lecture">${ICON.play}</button>
+          <button class="btn icon" data-act="next" aria-label="Mouvement suivant">${ICON.next}</button>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><h3 style="margin:0">Croix la plus courte</h3><span class="mute" style="font-size:13px">${cross.depth} coups</span></div>
+          <div class="alg bigalg" id="xcToks">${sol.map((t, k) => `<span data-gi="${k}">${RC.tokStr(t)}</span>`).join('')}</div>
+          <ol class="crosssteps">${steps.map((s, k) => `<li><b>${RC.tokStr(s.tok)}</b> ${s.gained.length ? `<span class="good">→ ${s.gained.join(', ')} ${s.gained.length > 1 ? 'placées' : 'placée'}</span>` : s.lost.length ? `<span class="mute">(déplace ${s.lost.join(', ')}, remise plus tard)</span>` : k === steps.length - 1 ? '<span class="good">→ aligne toutes les arêtes avec les centres</span>' : '<span class="mute">prépare</span>'}${k === steps.length - 1 ? ' <span class="good">✓</span>' : ` <span class="mute">· ${s.n}/4</span>`}</li>`).join('')}</ol>
+          ${cross.sols.length > 1 ? `<div class="mute" style="font-size:12.5px;margin:6px 0 4px">Autres croix de ${cross.depth} coups :</div><div class="chips" style="flex-wrap:wrap">${cross.sols.map((s, k) => `<button class="chip ${k === XC.pick ? 'on' : ''}" data-pick="${k}">${RC.format(s)}</button>`).join('')}</div>` : ''}
+        </div>` : ''}
+      </div>
+      <div class="group-title hide-run"><h3>Mes croix</h3>${XC.times.length ? '<button class="btn small" data-xc="clear">Effacer</button>' : ''}</div>
+      <div class="stats hide-run">${[['Croix', XC.times.length || '—'], ['Meilleur', best != null ? fmt(best) : '—'], ['Moy. 5', avg != null ? fmt(avg) : '—']].map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
+      <div class="times hide-run" style="margin-top:10px">${XC.times.slice(0, 30).map(t => `<button>${fmt(t.ms)}<span class="mute" style="font-size:11px"> ${t.n}c</span></button>`).join('')}</div>`;
+
+    let p = null;
+    if (showStage) {
+      const on = new Set(SOLVE.CROSS);
+      RC.CUBIES.forEach((c, i) => { if (c.type === 'center') on.add(i); });
+      p = makePlayer($('#xcCube'), { rx: 32, ry: -34, mask: i => on.has(i), speed: settings.speed });
+      p.tokens = sol; p.caseCube = cube; p.reset();
+      if (XC.sol) {
+        const sync = () => $$('#xcToks [data-gi]').forEach(el => { const g = +el.dataset.gi; el.classList.toggle('done', g < p.index); el.classList.toggle('cur', !!p.anim && g === p.index); });
+        p.opts.onStep = sync;
+        const origAnim = p.animate.bind(p);
+        p.animate = (tok, cb) => { origAnim(tok, cb); sync(); };
+        const playBtn = $('[data-act=play]');
+        p.onPlay = on2 => { playBtn.innerHTML = on2 ? ICON.pause : ICON.play; };
+        setTimeout(() => { if (players.includes(p)) p.play(); }, 600);
+      }
+    }
+    const redraw = () => { killPlayers(); trainLoop(box); };
+    const xz = $('#xz');
+    xz.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (XC.phase === 'scr') {
+        XC.phase = 'run'; XC.t0 = performance.now(); xz.classList.add('run'); document.body.classList.add('running');
+        const loop = () => { if (XC.phase !== 'run' || !$('#xzTime')) return; $('#xzTime').textContent = fmt(performance.now() - XC.t0).replace(/(\.\d)\d$/, '$1'); requestAnimationFrame(loop); };
+        loop();
+      } else if (XC.phase === 'run') {
+        XC.ms = Math.round(performance.now() - XC.t0); XC.phase = 'done'; document.body.classList.remove('running');
+        XC.times.unshift({ ms: XC.ms, n: cross.depth, d: Date.now() }); XC.times = XC.times.slice(0, 200); store.set('xcTimes', XC.times);
+        XC.sol = true; redraw();
+      }
+    });
+    $('#xcShowN').onchange = e => { XC.showN = e.target.checked; store.set('xcShowN', XC.showN); redraw(); };
+    view.onclick = e => {
+      const b = e.target.closest('[data-xc],[data-lev],[data-pick],[data-act]'); if (!b) return;
+      if (b.dataset.lev) { XC.level = b.dataset.lev; store.set('xcLevel', XC.level); xcNew(); redraw(); return; }
+      if (b.dataset.pick) { XC.pick = +b.dataset.pick; redraw(); return; }
+      if (b.dataset.act) {
+        if (!p) return;
+        if (b.dataset.act === 'play') p.playing ? p.pause() : p.play();
+        if (b.dataset.act === 'next') { p.pause(); p.stepFwd(); }
+        if (b.dataset.act === 'prev') { p.pause(); p.stepBack(); }
+        if (b.dataset.act === 'reset') p.reset();
+        return;
+      }
+      switch (b.dataset.xc) {
+        case 'next': xcNew(); redraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+        case 'check': XC.check = !XC.check; redraw(); break;
+        case 'sol': XC.sol = true; if (XC.phase === 'scr') XC.phase = 'done'; redraw(); break;
+        case 'clear': if (confirm('Effacer toutes les croix ?')) { XC.times = []; store.set('xcTimes', XC.times); redraw(); } break;
       }
     };
   }

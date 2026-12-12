@@ -9,6 +9,7 @@ App mobile (PWA, sans installation de dépendances) pour se remettre la méthode
 - **Progression** : chaque cas « À apprendre / En cours / Appris » (enregistré sur le téléphone).
 - **Révision** : cartes mémoire qui ressortent plus souvent les cas que tu rates.
 - **Exercices / sens des mouvements** : quiz (le cube fait un mouvement, tu trouves lequel, avec un filtre « les pièges : L D B ») et petites séquences à faire sur ton vrai cube, puis comparer avec le résultat.
+- **Exercices / croix en boucle** : petits mélanges qui s'enchaînent (facile 2-4, moyen 5-6, difficile 7-8 coups), objectif affiché, chrono, puis la croix la plus courte expliquée coup par coup.
 - **Exercices / croix et F2L** : un mélange en gros, le patron pour vérifier ton cube, puis la croix blanche la plus courte (calculée par recherche exhaustive, coup par coup) et les 4 paires F2L sans jamais tourner le cube (les algos de l'app sont adaptés à chaque emplacement, en miroir si besoin), animées.
 - **Chrono** : mélanges aléatoires de 20 mouvements, patron du mélange, inspection 15 s, ao5 / ao12, +2 / DNF. Pendant la résolution, toucher n'importe où sur l'écran arrête le chrono.
 

@@ -55,6 +55,19 @@
     }
     return DIST;
   }
+  const crossDepth = cube => crossTable()[enc(crossSlots(cube))];
+  // petit mélange (à faire sur un cube dont la croix est faite) dont la croix optimale fait entre lo et hi coups
+  function crossScramble(lo, hi) {
+    let best = null;
+    for (let i = 0; i < 3000; i++) {
+      const len = Math.min(lo, hi) + 1 + ((Math.random() * (hi >= 7 ? 6 : 3)) | 0);
+      const scr = RC.scramble(len);
+      const d = crossDepth(new Cube().apply(scr));
+      if (d >= lo && d <= hi) return { scr, depth: d };
+      if (!best || d > best.depth) best = { scr, depth: d };
+    }
+    return best;
+  }
   // gêne des mouvements (doigts) : R et U faciles, B difficile
   const COST = { R: 0, U: 0, F: 0.35, L: 0.45, D: 0.5, B: 1.4 };
   const AXIS = { U: 1, D: 1, F: 2, B: 2, R: 0, L: 0 };
@@ -230,7 +243,7 @@
     return { steps, failed: done.length < 4 };
   }
 
-  const api = { mapAlg, SYMS, solveCross, crossSteps, solveF2L, crossTable, frameOf, scoreOf, FACE_NAME, CROSS, SLOTS4 };
+  const api = { crossDepth, crossScramble, mapAlg, SYMS, solveCross, crossSteps, solveF2L, crossTable, frameOf, scoreOf, FACE_NAME, CROSS, SLOTS4 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SOLVE = api;
 })(typeof window !== 'undefined' ? window : this);

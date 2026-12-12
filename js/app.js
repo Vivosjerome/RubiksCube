@@ -811,7 +811,7 @@
       </div>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-tr="sol">${TR.show.sol ? 'Cacher la solution' : 'Voir la solution (croix + F2L)'}</button></div>
       <div id="trSol" ${TR.show.sol ? '' : 'hidden'}>
-        <div class="tip">Garde le cube <b>comme pour le mélange : blanc en bas</b>, sans le retourner. La croix se fait en dessous : penche le cube pour la regarder.</div>
+        <div class="tip">Garde le cube <b>comme pour le mélange : blanc en bas, vert devant</b>, et <b>ne le tourne jamais</b>, même pour les F2L : chaque algo est adapté à l'emplacement où va la paire (devant, derrière, à gauche, à droite). La croix se fait en dessous : penche juste un peu le cube pour la regarder.</div>
         <div class="stage" style="margin-top:10px"><div class="scene" id="trCube"></div><span class="hint">glisse · double-tap = recentrer</span>
           <div class="dqscore" id="trPhase"></div>
           <button class="btn small speed" data-tr="speed">${settings.speed}×</button></div>
@@ -838,26 +838,18 @@
         ${R.cross.sols.length > 1 ? `<div class="mute" style="font-size:12.5px;margin:6px 0 4px">Autres croix de ${R.cross.depth} coups :</div><div class="chips" style="flex-wrap:wrap">${alts}</div>` : ''}`;
     }
     function pairInfo(s) {
-      const rotN = s.rot ? RC.parse(s.rot).length : 0;
-      const alg = RC.parse(curAlg(s.cs)), body = s.toks.slice(rotN);
+      const orig = RC.parse(curAlg(s.cs)), alg = s.alg, body = s.toks;
       const tail = body.slice(body.length - alg.length);
       const exact = RC.format(tail) === RC.format(alg);
-      const prep = exact ? body.slice(0, body.length - alg.length) : null;
+      const prep = body.slice(0, body.length - alg.length);
+      const link = `<a href="#case/${s.cs.id}">${esc(s.cs.name)}</a>`;
+      const adapted = s.same ? `l'algo du ${link}` : `l'algo du ${link} (<b>${RC.format(orig)}</b>) adapté à l'emplacement ${s.where}${s.mirror ? ' en miroir' : ''}`;
       const parts = [];
-      if (s.rot) parts.push(`<b class="rotc">${s.rot}</b> : tourne le cube pour amener l'emplacement ${s.pair} devant à droite`);
       if (exact) {
         if (prep.length) parts.push(`<b>${RC.format(prep)}</b> : préparation`);
-        parts.push(`<b>${RC.format(alg)}</b> : l'algo du <a href="#case/${s.cs.id}">${esc(s.cs.name)}</a>`);
-      } else {
-        const link = `<a href="#case/${s.cs.id}">${esc(s.cs.name)}</a> (<b>${RC.format(alg)}</b>)`;
-        const rest = alg.slice(1), t2 = body.slice(body.length - rest.length);
-        const pre2 = body.slice(0, body.length - rest.length);
-        if (alg[0].base === 'U' && RC.format(t2) === RC.format(rest)) {
-          if (!pre2.length) parts.push(`l'algo du ${link} sans son premier U : ici la paire est déjà au bon endroit`);
-          else parts.push(`<b>${RC.format(pre2)}</b> : préparation, qui contient déjà le premier U de l'algo · <b>${RC.format(rest)}</b> : la suite de l'algo du ${link}`);
-        } else parts.push(`préparation puis l'algo du ${link}, collés ensemble : des U s'annulent ou se combinent`);
-      }
-      return `<p class="mute" style="font-size:13px;margin:8px 0">${parts.join(' · ')}.${s.bonus.length ? ` <span class="good">Bonus : la paire ${s.bonus.join(', ')} est résolue en même temps !</span>` : ''}</p>`;
+        parts.push(`<b>${RC.format(alg)}</b> : ${adapted}`);
+      } else parts.push(`préparation puis ${adapted} (<b>${RC.format(alg)}</b>), collés ensemble : des U s'annulent ou se combinent`);
+      return `<p class="mute" style="font-size:13px;margin:8px 0">Emplacement <b>${s.where}</b>. ${parts.join(' · ')}.${s.bonus.length ? ` <span class="good">Bonus : la paire ${s.bonus.join(', ')} est résolue en même temps !</span>` : ''}</p>`;
     }
     let p = null;
     const segAt = i => { let j = 0; R.segs.forEach((s, k) => { if (i >= s.from) j = k; }); return j; };

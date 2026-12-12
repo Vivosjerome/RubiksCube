@@ -104,82 +104,111 @@
   }
   const edgeName = i => 'blanc-' + FACE_NAME[CUBIES[i].faces.find(f => f !== 'D')];
 
-  /* ================= F2L ================= */
+  /* ================= F2L (sans jamais tourner le cube) ================= */
   const SLOTS4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, z]) => ({
     corner: CUBIES.findIndex(c => c.h.join() === [x, -1, z].join()),
     edge: CUBIES.findIndex(c => c.h.join() === [x, 0, z].join()),
     h: [x, -1, z],
-    name: FACE_NAME[z > 0 ? 'F' : 'B'] + '-' + FACE_NAME[x > 0 ? 'R' : 'L']
+    name: FACE_NAME[z > 0 ? 'F' : 'B'] + '-' + FACE_NAME[x > 0 ? 'R' : 'L'],
+    where: (z > 0 ? 'avant' : 'arrière') + '-' + (x > 0 ? 'droit' : 'gauche')
   }));
   const FR = SLOTS4[0];
-  const ROT_SEQ = [];
-  ['', 'y', "y'", 'y2'].forEach(b => ['', 'x', "x'", 'x2', 'z', "z'"].forEach(a => ROT_SEQ.push((b + ' ' + a).trim())));
-  ROT_SEQ.sort((a, b) => a.length - b.length);
   const PRE = ['R', "R'", 'L', "L'", 'F', "F'", 'B', "B'", 'U', "U'", 'U2'].map(s => parse(s)[0]);
-
-  let LIB = null;
-  function library(list, algOf) {
-    const lib = {};
-    for (const cs of list) {
-      const alg = algOf(cs);
-      const c = RC.preState(alg).normalize();
-      const key = ROT_INDEX[c.m[FR.corner].join()] + ',' + ROT_INDEX[c.m[FR.edge].join()];
-      const toks = parse(alg);
-      if (!lib[key] || toks.length < lib[key].toks.length) lib[key] = { cs, toks };
+  const det = m => m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+  // les 8 symétries qui gardent le blanc en bas : 4 rotations autour de l'axe vertical + 4 miroirs
+  const SYMS = [];
+  [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([a, b]) => {
+    SYMS.push([a, 0, -b, 0, 1, 0, b, 0, a]);   // rotation
+    SYMS.push([a, 0, b, 0, 1, 0, b, 0, -a]);   // miroir
+  });
+  const OPP = { R: 'L', L: 'R', U: 'D', D: 'U', F: 'B', B: 'F' };
+  const ROT_OF_AXIS = ['x', 'y', 'z'];
+  // réécrit un algo pour un autre emplacement (symétrie G) avec seulement des mouvements de faces :
+  // les doubles couches (r, d…) et les rotations (x, y…) sont remplacées pour que le cube ne tourne jamais
+  function mapAlg(toks, G) {
+    let frame = G.slice();
+    const out = [];
+    for (const t of toks) {
+      let rot = null;
+      if ('xyz'.includes(t.base)) rot = t;
+      else if (t.base === t.base.toLowerCase()) {
+        const F = t.base.toUpperCase(), [axis, sign] = MOVES[t.base], rs = MOVES[ROT_OF_AXIS[axis]][1];
+        out.push(faceMove(frame, OPP[F], t.q));
+        rot = { base: ROT_OF_AXIS[axis], q: ((t.q * sign * rs) % 4 + 4) % 4 };
+      } else { out.push(faceMove(frame, t.base, t.q)); continue; }
+      const [axis, sign] = MOVES[rot.base];
+      frame = mulMat(frame, rotQ(axis, -sign * rot.q));
     }
-    return lib;
+    return RC.simplify(out.filter(Boolean));
   }
-  function intact(c, F, needPairs) {
-    if (!CROSS.every(i => solvedIn(c, i, F))) return false;
-    return needPairs.every(p => solvedIn(c, p.corner, F) && solvedIn(c, p.edge, F));
+  function faceMove(frame, base, q) {
+    return { base: faceOf(mulVec(frame, NORMAL[base])), q: det(frame) < 0 ? (4 - q) % 4 : q };
   }
-  const pairSolved = (c, p) => { const F = frameOf(c); return solvedIn(c, p.corner, F) && solvedIn(c, p.edge, F); };
+  const slotKey = (c, p) => ROT_INDEX[c.m[p.corner].join()] + ',' + ROT_INDEX[c.m[p.edge].join()];
 
-  // cherche le plus court : [rotation] + [préparation ≤ maxPre] + [U] + algo du cas
+  // pour chaque emplacement : état des 2 pièces -> algos (version adaptée de l'algo du cas)
+  function library(list, algOf) {
+    const libs = SLOTS4.map(() => ({}));
+    for (const cs of list) {
+      const base = parse(algOf(cs));
+      for (const G of SYMS) {
+        const h = mulVec(G, FR.h).join();
+        const k = SLOTS4.findIndex(p => p.h.join() === h);
+        const toks = mapAlg(base, G);
+        const c = new Cube().apply(RC.invertToks(toks));
+        const key = slotKey(c, SLOTS4[k]);
+        const arr = libs[k][key] || (libs[k][key] = []);
+        if (!arr.some(x => format(x.toks) === format(toks))) arr.push({ cs, toks, mirror: det(G) < 0, same: G.join() === ID });
+      }
+    }
+    return libs;
+  }
+  const solved = (c, i) => c.m[i].join() === ID;
+  function intact(c, needPairs) {
+    return CROSS.every(i => solved(c, i)) && needPairs.every(p => solved(c, p.corner) && solved(c, p.edge));
+  }
+  const pairSolved = (c, p) => solved(c, p.corner) && solved(c, p.edge);
+  const W = { R: 0, U: 0, F: 0.15, L: 0.2, D: 0.5, B: 0.6 };
+  const costOf = toks => toks.reduce((a, t) => a + 1 + W[t.base], 0);
+
+  // le plus court : [préparation ≤ maxPre] + [U] + algo adapté à l'emplacement
   function bestForPair(cube, pair, done, lib, maxPre) {
     let best = null;
-    for (const rs of ROT_SEQ) {
-      const rot = parse(rs);
-      const c = cube.clone().apply(rot);
-      const F = frameOf(c);
-      if (mulVec(F, pair.h).join() !== FR.h.join()) continue; // la paire visée doit se retrouver devant à droite
-      if (mulVec(F, [0, -1, 0]).join() !== '0,-1,0') continue; // blanc en bas
-      const FT = T(F), path = [];
-      const tryHere = () => {
-        for (let b = 0; b < 4; b++) {
-          const d = c.clone(); if (b) d.turn({ base: 'U', q: b });
-          const key = ROT_INDEX[mulMat(d.m[pair.corner], FT).join()] + ',' + ROT_INDEX[mulMat(d.m[pair.edge], FT).join()];
-          const hit = lib[key];
-          if (!hit) continue;
-          const toks = RC.simplify(rot.concat(path, b ? [{ base: 'U', q: b }] : [], hit.toks));
-          const cost = toks.reduce((a, t) => a + ('xyz'.includes(t.base) ? 0 : 1 + (t.base === 'B' ? 0.6 : t.base === 'L' ? 0.2 : 0)), 0) + (rot.length ? 0.6 : 0) + (path.length ? 0.3 : 0);
+    const c = cube.clone(), path = [];
+    const tryHere = () => {
+      for (let b = 0; b < 4; b++) {
+        if (b) c.turn({ base: 'U', q: 1 });
+        const hits = lib[slotKey(c, pair)];
+        if (hits) for (const hit of hits) {
+          const toks = RC.simplify(path.concat(b ? [{ base: 'U', q: b }] : [], hit.toks));
+          const cost = costOf(toks) + (path.length ? 0.3 : 0);
           if (best && cost >= best.cost) continue;
-          const chk = cube.clone().apply(toks), FF = frameOf(chk);
-          if (!intact(chk, FF, done.concat([pair]))) continue;
-          best = { toks, cost, cs: hit.cs, pre: path.slice(), auf: b, rot: rs };
+          const chk = cube.clone().apply(toks);
+          if (!intact(chk, done.concat([pair]))) continue;
+          best = { toks, cost, cs: hit.cs, alg: hit.toks, mirror: hit.mirror, same: hit.same };
         }
-      };
-      (function dfs(depth) {
-        if (path.length && intact(c, F, done)) tryHere();
-        else if (!path.length) tryHere();
-        if (depth === 0) return;
-        for (const t of PRE) {
-          const prev = path[path.length - 1];
-          if (prev && prev.base === t.base) continue;
-          if (!path.length && t.base === 'U') continue; // un U au début = AUF, déjà essayé
-          c.turn(t); path.push(t);
-          dfs(depth - 1);
-          path.pop(); c.turn({ base: t.base, q: 4 - t.q });
-        }
-      })(maxPre);
-    }
+      }
+      c.turn({ base: 'U', q: 1 }); // retour après 4 quarts
+    };
+    (function dfs(depth) {
+      if (!path.length || intact(c, done)) tryHere();
+      if (depth === 0) return;
+      for (const t of PRE) {
+        const prev = path[path.length - 1];
+        if (prev && prev.base === t.base) continue;
+        if (!path.length && t.base === 'U') continue; // un U au début = déjà essayé
+        c.turn(t); path.push(t);
+        dfs(depth - 1);
+        path.pop(); c.turn({ base: t.base, q: 4 - t.q });
+      }
+    })(maxPre);
     return best;
   }
 
-  // résout les 4 paires, en choisissant à chaque fois la plus rapide
+  // résout les 4 paires, en choisissant à chaque fois la plus rapide. Le cube n'est jamais tourné.
   function solveF2L(cube, list, algOf) {
-    LIB = library(list, algOf);
-    let c = cube.clone();
+    const lib = library(list, algOf);
+    const c = cube.clone().normalize();
     const steps = [], done = SLOTS4.filter(p => pairSolved(c, p));
     let guard = 0;
     while (done.length < 4 && guard++ < 8) {
@@ -187,22 +216,21 @@
       for (const maxPre of [3, 4]) {
         for (const p of SLOTS4) {
           if (done.includes(p)) continue;
-          const b = bestForPair(c, p, done, LIB, maxPre);
+          const b = bestForPair(c, p, done, lib[SLOTS4.indexOf(p)], maxPre);
           if (b && (!best || b.cost < best.cost)) { best = b; bestPair = p; }
         }
         if (best) break;
       }
       if (!best) return { steps, failed: true };
       c.apply(best.toks);
-      // une autre paire a pu se résoudre au passage
       const also = SLOTS4.filter(p => !done.includes(p) && p !== bestPair && pairSolved(c, p));
       done.push(bestPair, ...also);
-      steps.push(Object.assign(best, { pair: bestPair.name, bonus: also.map(p => p.name) }));
+      steps.push(Object.assign(best, { pair: bestPair.name, where: bestPair.where, bonus: also.map(p => p.name) }));
     }
     return { steps, failed: done.length < 4 };
   }
 
-  const api = { solveCross, crossSteps, solveF2L, crossTable, frameOf, scoreOf, FACE_NAME, CROSS, SLOTS4 };
+  const api = { mapAlg, SYMS, solveCross, crossSteps, solveF2L, crossTable, frameOf, scoreOf, FACE_NAME, CROSS, SLOTS4 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SOLVE = api;
 })(typeof window !== 'undefined' ? window : this);

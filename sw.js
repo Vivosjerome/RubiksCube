@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors-ligne
-const VERSION = 'cfop-v3';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/cube.js', 'js/match.js', 'js/algs.js', 'js/f2l.js', 'js/render.js', 'js/app.js',
+const VERSION = 'cfop-v4';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/cube.js', 'js/match.js', 'js/algs.js', 'js/f2l.js', 'js/solver.js', 'js/render.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

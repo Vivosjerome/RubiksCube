@@ -26,7 +26,7 @@ p { margin: .4em 0; color: #c9cfdc; }
 .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--mute); font-weight: 700; }
 
 /* Tab bar */
-.tabbar { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--safe-b)); width: min(540px, calc(100% - 20px)); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; border-radius: 22px; background: rgba(22,26,36,.78); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(255,255,255,.06); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.tabbar { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--safe-b)); width: min(540px, calc(100% - 20px)); display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px; border-radius: 22px; background: rgba(22,26,36,.78); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(255,255,255,.06); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 5px; border-radius: 16px; color: var(--mute); font-size: 11px; font-weight: 600; transition: color .2s, background .2s; }
 .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .tabbar a.on { color: #fff; background: rgba(124,92,255,.18); }
@@ -211,3 +211,39 @@ body.running .tabbar, body.running .hide-run { opacity: 0; pointer-events: none;
 .fgtok b { font: 800 15px ui-monospace, Menlo, Consolas, monospace; }
 .fgtok.done { opacity: .45; }
 .fgtok.cur { border-color: rgba(124,92,255,.8); background: rgba(124,92,255,.18); transform: translateY(-2px); }
+
+/* Chrono : pendant la résolution, tout l'écran sert à arrêter */
+.timer-zone { min-height: 34vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+body.running .timer-zone { position: fixed; inset: 0; z-index: 40; border-radius: 0; border: 0; min-height: 0; }
+body.running .timer-zone .time { font-size: clamp(64px, 24vw, 140px); }
+
+/* Exercices */
+.dirtable { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+.dirpair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); }
+.dirpair > div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.dirpair b { font: 800 22px/1 ui-monospace, Menlo, Consolas, monospace; color: #fff; }
+.dirpair .arr { font-size: 26px; line-height: 1.1; color: #b6a6ff; }
+.dirpair small { font-size: 11px; color: var(--mute); line-height: 1.25; }
+.dqscore { position: absolute; left: 12px; top: 10px; font-weight: 800; font-size: 14px; display: flex; gap: 10px; }
+.dqfeed { text-align: center; margin: 10px 0; min-height: 44px; font-size: 15px; }
+.dqgrid .mv { font-size: 20px; padding: 14px 0; }
+.dqgrid .mv.ok { background: var(--ok); color: #0b0d12; border-color: transparent; }
+.dqgrid .mv.ko { background: rgba(255,80,100,.25); border-color: var(--bad); }
+.dqgrid .mv:disabled { opacity: .25; }
+.good { color: var(--ok); } .bad { color: var(--bad); }
+.bigmoves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bigmoves span { display: flex; flex-direction: column; align-items: center; min-width: 54px; padding: 10px 8px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); }
+.bigmoves b { font: 800 30px/1 ui-monospace, Menlo, Consolas, monospace; color: #fff; }
+.bigmoves small { font-size: 18px; color: #b6a6ff; margin-top: 4px; }
+.bigmoves.scr span { min-width: 48px; padding: 9px 6px; }
+.bigmoves.scr b { font-size: 25px; }
+.netbox { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.netbox .net { width: 100%; max-width: 440px; display: block; margin: 0 auto; }
+.seg-sol { margin-top: 12px; transition: border-color .2s; }
+.seg-sol.on { border-color: rgba(124,92,255,.6); }
+.bigalg { margin-top: 10px; font-size: 24px; }
+.bigalg span.rot { color: #ffd36b; }
+.crosssteps { margin: 6px 0; padding-left: 22px; font-size: 14px; }
+.crosssteps li { margin: 3px 0; }
+.crosssteps b { font-family: ui-monospace, Menlo, Consolas, monospace; display: inline-block; min-width: 28px; }
+.rotc { color: #ffd36b; }

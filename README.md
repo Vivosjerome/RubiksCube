@@ -8,7 +8,9 @@ App mobile (PWA, sans installation de dépendances) pour se remettre la méthode
 - **Mes algos** : sur chaque cas, « J'utilise un autre algo » permet de taper l'algo qu'on a appris. L'app vérifie qu'il résout bien ce cas (sinon elle dit lequel il résout) et l'utilise partout, révision comprise.
 - **Progression** : chaque cas « À apprendre / En cours / Appris » (enregistré sur le téléphone).
 - **Révision** : cartes mémoire qui ressortent plus souvent les cas que tu rates.
-- **Chrono** : mélanges aléatoires de 20 mouvements, patron du mélange, inspection 15 s, ao5 / ao12, +2 / DNF.
+- **Exercices / sens des mouvements** : quiz (le cube fait un mouvement, tu trouves lequel, avec un filtre « les pièges : L D B ») et petites séquences à faire sur ton vrai cube, puis comparer avec le résultat.
+- **Exercices / croix et F2L** : un mélange en gros, le patron pour vérifier ton cube, puis la croix blanche la plus courte (calculée par recherche exhaustive, coup par coup) et les 4 paires F2L avec les algos de l'app, animées.
+- **Chrono** : mélanges aléatoires de 20 mouvements, patron du mélange, inspection 15 s, ao5 / ao12, +2 / DNF. Pendant la résolution, toucher n'importe où sur l'écran arrête le chrono.
 
 ## Lancer
 

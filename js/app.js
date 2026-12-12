@@ -127,7 +127,9 @@
       <div class="path">
         <a class="step" href="#notation"><div><b>La notation</b><small>R, U, F, M, r, x, y… chaque mouvement animé</small></div><span class="chev">›</span></a>
         <a class="step" href="#fingers"><div><b>Les doigtés</b><small>Quel doigt pour U, U2, M2, F… et les enchaînements rapides</small></div><span class="chev">›</span></a>
+        <a class="step" href="#train/sens"><div><b>Exercice : le sens des mouvements</b><small>R, L', D, B… trouve le bon sens sans réfléchir</small></div><span class="chev">›</span></a>
         <a class="step" href="#method"><div><b>La méthode CFOP</b><small>Croix, F2L, OLL, PLL : les principes et les astuces</small></div><span class="chev">›</span></a>
+        <a class="step" href="#train/croix"><div><b>Exercice : croix et F2L</b><small>Un mélange, ton cube vérifié, puis la croix la plus courte et les paires</small></div><span class="chev">›</span></a>
         <a class="step" href="#algs/f2l"><div><b>F2L</b><small>Commence par les cas simples, puis les 41</small></div><span class="chev">›</span></a>
         <a class="step" href="#method/2look"><div><b>OLL et PLL en 2 temps</b><small>16 algos pour tout résoudre rapidement</small></div><span class="chev">›</span></a>
         <a class="step" href="#algs/pll"><div><b>Les 21 PLL</b><small>Le set complet, groupé par type</small></div><span class="chev">›</span></a>
@@ -188,7 +190,8 @@
       </div>
       <div class="group-title"><h3>Triggers à connaître par cœur</h3><span>touche pour voir</span></div>
       <div id="trigs">${TRIGGERS.map(([n, a], i) => `<button class="trig" data-trig="${i}"><b>${n}</b><span class="algtext">${a}</span></button>`).join('')}</div>
-      <a class="step" href="#fingers" style="margin-top:14px"><div><b>Et avec quels doigts ?</b><small>Les doigtés pour exécuter tout ça vite</small></div><span class="chev">›</span></a>`;
+      <a class="step" href="#train/sens" style="margin-top:14px"><div><b>S'entraîner au sens des mouvements</b><small>Quiz : le cube tourne, tu trouves le mouvement</small></div><span class="chev">›</span></a>
+      <a class="step" href="#fingers" style="margin-top:8px"><div><b>Et avec quels doigts ?</b><small>Les doigtés pour exécuter tout ça vite</small></div><span class="chev">›</span></a>`;
     const p = makePlayer($('#notCube'), { rx: -24, ry: -34, speed: 0.8 });
     const show = () => {
       const mv = notationMove + notationMod;
@@ -627,6 +630,296 @@
       p.load(alg); setTimeout(() => p.play(), 400);
       p.opts.onEnd = () => setTimeout(() => { if (players.includes(p)) { p.reset(); setTimeout(() => players.includes(p) && p.play(), 600); } }, 1200);
     }
+  }
+
+  /* ---------- Exercices ---------- */
+  // ce que fait chaque mouvement, vu de face (cube tenu jaune en haut, vert devant)
+  const DIR = {
+    R: ['↑', 'l\'avant monte'], "R'": ['↓', 'l\'avant descend'],
+    L: ['↓', 'l\'avant descend'], "L'": ['↑', 'l\'avant monte'],
+    U: ['←', 'l\'avant part à gauche'], "U'": ['→', 'l\'avant part à droite'],
+    D: ['→', 'l\'avant part à droite'], "D'": ['←', 'l\'avant part à gauche'],
+    F: ['↻', 'le haut part à droite'], "F'": ['↺', 'le haut part à gauche'],
+    B: ['↺', 'le haut part à gauche (vu de face)'], "B'": ['↻', 'le haut part à droite (vu de face)']
+  };
+  const DQ = { faces: store.get('dqFaces', 'RLUDFB'), cur: null, good: 0, bad: 0, done: false, len: store.get('dqLen', 3), seq: null, shown: false };
+  const TR = { scr: RC.scramble(20), pick: 0, res: null, show: store.get('trShow', { check: false, sol: false }) };
+
+  PAGES.train = function (arg) {
+    const sub = arg === 'croix' ? 'croix' : 'sens';
+    view.innerHTML = `
+      <div class="head"><div><div class="eyebrow">Entraînement</div><h1>Exercices</h1></div></div>
+      <div class="seg" style="margin-bottom:12px"><a href="#train/sens" class="${sub === 'sens' ? 'on' : ''}">Sens des mouvements</a><a href="#train/croix" class="${sub === 'croix' ? 'on' : ''}">Croix et F2L</a></div>
+      <div id="trBody"></div>`;
+    (sub === 'sens' ? trainDirs : trainCross)($('#trBody'));
+  };
+
+  /* --- Sens des mouvements --- */
+  function trainDirs(box) {
+    const faces = 'RLUDFB'.split('');
+    box.innerHTML = `
+      <div class="card prose">
+        <p style="margin-top:0"><b>La règle :</b> une lettre seule = sens des aiguilles d'une montre <b>quand tu regardes cette face-là en face</b>. Avec ' (prime) = dans l'autre sens.</p>
+        <p>C'est pour ça que les faces opposées semblent tourner « à l'envers » : R et L, U et D, F et B tournent dans des sens opposés quand tu regardes le cube de face.</p>
+        <div class="dirtable">${faces.map(f => `<div class="dirpair">
+          <div><b>${f}</b><span class="arr">${DIR[f][0]}</span><small>${DIR[f][1]}</small></div>
+          <div><b>${f}'</b><span class="arr">${DIR[f + "'"][0]}</span><small>${DIR[f + "'"][1]}</small></div></div>`).join('')}</div>
+        <p class="tip">Astuce : <b>R et L' vont dans le même sens</b> (l'avant monte), comme <b>U et D'</b> (l'avant part à gauche) et <b>F et B'</b>. Si tu connais R, U et F, l'opposé est juste « l'inverse ».</p>
+      </div>
+
+      <div class="group-title"><h3>1. Quel mouvement ?</h3><span>regarde et trouve</span></div>
+      <div class="chips" id="dqFaces">${faces.map(f => `<button class="chip ${DQ.faces.includes(f) ? 'on' : ''}" data-face="${f}">${f}</button>`).join('')}
+        <button class="chip" data-face="hard">Les pièges : L D B</button><button class="chip" data-face="all">Tout</button></div>
+      <div class="stage" style="margin-top:10px"><div class="scene" id="dqCube"></div><span class="hint">glisse pour tourner</span>
+        <div class="dqscore" id="dqScore"></div></div>
+      <div class="dqfeed" id="dqFeed">Le cube fait un mouvement en boucle. Lequel ?</div>
+      <div class="movegrid dqgrid">${faces.map(f => `<button class="mv" data-ans="${f}">${f}</button>`).join('')}${faces.map(f => `<button class="mv" data-ans="${f}'">${f}'</button>`).join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-dq="next">Mouvement suivant</button></div>
+
+      <div class="group-title"><h3>2. Sur ton vrai cube</h3><span>fais-le, puis vérifie</span></div>
+      <div class="card stack">
+        <p class="mute" style="margin:0">Pars d'un cube <b>résolu</b>, <b>jaune en haut, vert devant</b>. Fais ces mouvements, puis touche « Vérifier » et compare.</p>
+        <div class="seg" id="dqLen">${[1, 3, 5, 8].map(n => `<button data-len="${n}" class="${DQ.len === n ? 'on' : ''}">${n} coup${n > 1 ? 's' : ''}</button>`).join('')}</div>
+        <div class="bigmoves" id="dqSeq"></div>
+        <div class="row" style="justify-content:center"><button class="btn" data-dq="newseq">Autre</button><button class="btn primary" data-dq="show">Vérifier</button></div>
+        <div id="dqRes" hidden>
+          <div class="stage"><div class="scene" id="dqCube2"></div><span class="hint">glisse pour tourner</span></div>
+          <p class="mute" style="text-align:center;margin:8px 0 4px">Toutes les faces (patron) :</p>
+          <div id="dqNet" class="netbox"></div>
+        </div>
+      </div>`;
+    const p = makePlayer($('#dqCube'), { rx: -24, ry: -34, speed: 0.7 });
+    let loopId = 0;
+    const loopMove = mv => {
+      const id = ++loopId;
+      const once = () => {
+        if (id !== loopId || !players.includes(p)) return;
+        p.tokens = RC.parse(mv); p.caseCube = new RC.Cube(); p.index = 0; p.setCube(p.caseCube);
+        setTimeout(() => { if (id === loopId) p.stepFwd(() => setTimeout(once, 1100)); }, 450);
+      };
+      once();
+    };
+    const drawScore = () => { $('#dqScore').innerHTML = `<span class="good">✓ ${DQ.good}</span> <span class="bad">✗ ${DQ.bad}</span>`; };
+    const newQ = () => {
+      const pool = [];
+      DQ.faces.split('').forEach(f => pool.push(f, f + "'"));
+      let mv; do { mv = pool[(Math.random() * pool.length) | 0]; } while (pool.length > 1 && mv === DQ.cur);
+      DQ.cur = mv; DQ.done = false;
+      $$('[data-ans]').forEach(b => { b.className = 'mv'; b.disabled = !DQ.faces.includes(b.dataset.ans[0]); });
+      $('#dqFeed').innerHTML = 'Le cube fait un mouvement en boucle. Lequel ?';
+      $('#dqFeed').className = 'dqfeed';
+      loopMove(mv);
+    };
+    const answer = a => {
+      if (DQ.done) return;
+      const ok = a === DQ.cur;
+      const btn = $(`[data-ans="${a}"]`);
+      if (ok) {
+        DQ.done = true; DQ.good++;
+        btn.classList.add('ok');
+        $('#dqFeed').innerHTML = `✓ Oui, <b>${DQ.cur}</b> : ${DIR[DQ.cur][1]} ${DIR[DQ.cur][0]}`;
+        $('#dqFeed').className = 'dqfeed good';
+        setTimeout(() => { if (DQ.done && $('#dqFeed')) newQ(); }, 1600);
+      } else {
+        DQ.bad++;
+        btn.classList.add('ko');
+        $('#dqFeed').innerHTML = `✗ Non, <b>${a}</b> ferait : ${DIR[a][1]} ${DIR[a][0]}. Regarde bien et réessaie.`;
+        $('#dqFeed').className = 'dqfeed bad';
+      }
+      drawScore();
+    };
+    // exercice 2
+    let p2 = null;
+    const newSeq = () => {
+      const pool = []; DQ.faces.split('').forEach(f => pool.push(f, f + "'"));
+      if (DQ.len > 1) DQ.faces.split('').forEach(f => pool.push(f + '2'));
+      const out = [];
+      while (out.length < DQ.len) {
+        const m = pool[(Math.random() * pool.length) | 0];
+        if (out.length && out[out.length - 1][0] === m[0]) continue;
+        out.push(m);
+      }
+      DQ.seq = out; DQ.shown = false;
+      $('#dqSeq').innerHTML = out.map(m => `<span><b>${m}</b><small>${DIR[m] ? DIR[m][0] : '½'}</small></span>`).join('');
+      $('#dqRes').hidden = true;
+    };
+    const showSeq = () => {
+      $('#dqRes').hidden = false;
+      const alg = DQ.seq.join(' ');
+      $('#dqNet').innerHTML = netSVG(alg);
+      if (!p2) p2 = makePlayer($('#dqCube2'), { rx: -24, ry: -34, speed: 0.8 });
+      requestAnimationFrame(() => { p2.scale = Math.min(p2.host.clientWidth, p2.host.clientHeight) / 300; p2.applyView(); });
+      p2.tokens = RC.parse(alg); p2.caseCube = new RC.Cube(); p2.reset(); setTimeout(() => p2.play(), 300);
+      $('#dqRes').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    view.onclick = e => {
+      const f = e.target.closest('[data-face]'), a = e.target.closest('[data-ans]'), d = e.target.closest('[data-dq]'), l = e.target.closest('[data-len]');
+      if (f) {
+        const v = f.dataset.face;
+        if (v === 'hard') DQ.faces = 'LDB'; else if (v === 'all') DQ.faces = 'RLUDFB';
+        else if (DQ.faces.includes(v)) { if (DQ.faces.length > 1) DQ.faces = DQ.faces.replace(v, ''); }
+        else DQ.faces = 'RLUDFB'.split('').filter(x => DQ.faces.includes(x) || x === v).join('');
+        store.set('dqFaces', DQ.faces);
+        $$('#dqFaces [data-face]').forEach(b => b.classList.toggle('on', b.dataset.face.length === 1 && DQ.faces.includes(b.dataset.face)));
+        newQ(); newSeq();
+      }
+      if (a && !a.disabled) answer(a.dataset.ans);
+      if (l) { DQ.len = +l.dataset.len; store.set('dqLen', DQ.len); $$('#dqLen button').forEach(b => b.classList.toggle('on', b === l)); newSeq(); }
+      if (d) {
+        if (d.dataset.dq === 'next') newQ();
+        if (d.dataset.dq === 'newseq') newSeq();
+        if (d.dataset.dq === 'show') showSeq();
+      }
+    };
+    drawScore(); newQ(); newSeq();
+  }
+
+  /* --- Croix et F2L --- */
+  function trainSolve() {
+    const c = new RC.Cube().apply(TR.scr);
+    const cross = SOLVE.solveCross(c, 3);
+    if (TR.pick >= cross.sols.length) TR.pick = 0;
+    const ct = cross.sols[TR.pick];
+    const f2l = SOLVE.solveF2L(c.clone().apply(ct), F2L, curAlg);
+    const segs = [{ kind: 'cross', title: 'La croix blanche', toks: ct }];
+    f2l.steps.forEach(s => segs.push({ kind: 'pair', title: 'Paire ' + s.pair, toks: s.toks, step: s }));
+    let i = 0;
+    segs.forEach(s => { s.from = i; i += s.toks.length; });
+    TR.res = { cross, segs, all: segs.reduce((a, s) => a.concat(s.toks), []), failed: f2l.failed, start: c };
+  }
+  const nMoves = toks => toks.filter(t => !'xyz'.includes(t.base)).length;
+  function trainCross(box) {
+    if (!TR.res) trainSolve();
+    const R = TR.res;
+    const crossSteps = SOLVE.crossSteps(R.start, R.segs[0].toks);
+    const tokHTML = seg => seg.toks.map((t, k) => `<span data-gi="${seg.from + k}" class="${'xyz'.includes(t.base) ? 'rot' : ''}">${RC.tokStr(t)}</span>`).join('');
+    box.innerHTML = `
+      <div class="card stack">
+        <p class="mute" style="margin:0"><b>1.</b> Prends un cube <b>résolu</b>, <b>jaune en haut, vert devant</b>. <b>2.</b> Fais ce mélange :</p>
+        <div class="bigmoves scr">${RC.parse(TR.scr).map(t => `<span><b>${RC.tokStr(t)}</b></span>`).join('')}</div>
+        <div class="row" style="justify-content:center;flex-wrap:wrap">
+          <button class="btn" data-tr="new">Nouveau mélange</button>
+          <button class="btn ${TR.show.check ? '' : 'primary'}" data-tr="check">${TR.show.check ? 'Cacher' : 'Vérifier mon cube'}</button>
+        </div>
+      </div>
+      <div id="trCheck" ${TR.show.check ? '' : 'hidden'}>
+        <div class="group-title"><h3>Ton cube doit ressembler à ça</h3><span>sinon, un mouvement est faux</span></div>
+        <div class="netbox">${netSVG(TR.scr)}</div>
+        <p class="mute" style="font-size:13px;text-align:center">Patron : la croix du milieu est vue de face (jaune en haut, blanc en bas, vert au centre).</p>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-tr="sol">${TR.show.sol ? 'Cacher la solution' : 'Voir la solution (croix + F2L)'}</button></div>
+      <div id="trSol" ${TR.show.sol ? '' : 'hidden'}>
+        <div class="tip">Garde le cube <b>comme pour le mélange : blanc en bas</b>, sans le retourner. La croix se fait en dessous : penche le cube pour la regarder.</div>
+        <div class="stage" style="margin-top:10px"><div class="scene" id="trCube"></div><span class="hint">glisse · double-tap = recentrer</span>
+          <div class="dqscore" id="trPhase"></div>
+          <button class="btn small speed" data-tr="speed">${settings.speed}×</button></div>
+        <div class="controls">
+          <button class="btn icon" data-act="reset" aria-label="Recommencer">${ICON.reset}</button>
+          <button class="btn icon" data-act="prev" aria-label="Mouvement précédent">${ICON.prev}</button>
+          <button class="btn icon big primary" data-act="play" aria-label="Lecture">${ICON.play}</button>
+          <button class="btn icon" data-act="next" aria-label="Mouvement suivant">${ICON.next}</button>
+        </div>
+        ${R.segs.map((s, j) => `<div class="card seg-sol" data-seg="${j}">
+          <div class="row" style="justify-content:space-between"><h3 style="margin:0">${j === 0 ? '✚ ' : (j + '. ')}${s.title}</h3>
+            <span class="mute" style="font-size:13px">${nMoves(s.toks)} coup${nMoves(s.toks) > 1 ? 's' : ''}</span></div>
+          <div class="alg bigalg">${tokHTML(s)}</div>
+          ${j === 0 ? crossInfo(R, crossSteps) : pairInfo(s.step)}
+          <button class="btn small" data-jump="${j}">▶ Voir cette étape</button>
+        </div>`).join('')}
+        ${R.failed ? '<p class="bad">Je n\'ai pas trouvé la suite pour une paire.</p>' : `<div class="tip">Ensuite : OLL puis PLL (onglet Algos). Total croix + F2L : <b>${nMoves(R.all)} coups</b>.</div>`}
+      </div>`;
+    function crossInfo(R, steps) {
+      const alts = R.cross.sols.map((s, k) => `<button class="chip ${k === TR.pick ? 'on' : ''}" data-pick="${k}">${RC.format(s)}</button>`).join('');
+      return `<p class="mute" style="font-size:13px;margin:8px 0">C'est la croix la plus courte possible : <b>${R.cross.depth} coups</b> (calculée en essayant toutes les combinaisons, il y a ${R.cross.count >= 3000 ? 'plus de 3000' : R.cross.count} solutions de ${R.cross.depth} coups). Parmi elles, celle-ci évite au maximum B et D, plus durs à faire avec les doigts.</p>
+        <ol class="crosssteps">${steps.map((s, k) => `<li><b>${RC.tokStr(s.tok)}</b> ${s.gained.length ? `<span class="good">→ ${s.gained.join(', ')} ${s.gained.length > 1 ? 'placées' : 'placée'}</span>` : s.lost.length ? `<span class="mute">(déplace ${s.lost.join(', ')}, remise plus tard)</span>` : '<span class="mute">prépare</span>'}${k === steps.length - 1 ? ' <span class="good">✓ croix finie</span>' : ` <span class="mute">· ${s.n}/4</span>`}</li>`).join('')}</ol>
+        <p class="mute" style="font-size:12.5px;margin:4px 0">« Placée » = bien placée par rapport aux autres arêtes blanches. Les arêtes peuvent être justes entre elles avant d'être alignées avec les centres : un dernier D ou D' les aligne toutes d'un coup.</p>
+        ${R.cross.sols.length > 1 ? `<div class="mute" style="font-size:12.5px;margin:6px 0 4px">Autres croix de ${R.cross.depth} coups :</div><div class="chips" style="flex-wrap:wrap">${alts}</div>` : ''}`;
+    }
+    function pairInfo(s) {
+      const rotN = s.rot ? RC.parse(s.rot).length : 0;
+      const alg = RC.parse(curAlg(s.cs)), body = s.toks.slice(rotN);
+      const tail = body.slice(body.length - alg.length);
+      const exact = RC.format(tail) === RC.format(alg);
+      const prep = exact ? body.slice(0, body.length - alg.length) : null;
+      const parts = [];
+      if (s.rot) parts.push(`<b class="rotc">${s.rot}</b> : tourne le cube pour amener l'emplacement ${s.pair} devant à droite`);
+      if (exact) {
+        if (prep.length) parts.push(`<b>${RC.format(prep)}</b> : préparation`);
+        parts.push(`<b>${RC.format(alg)}</b> : l'algo du <a href="#case/${s.cs.id}">${esc(s.cs.name)}</a>`);
+      } else {
+        const link = `<a href="#case/${s.cs.id}">${esc(s.cs.name)}</a> (<b>${RC.format(alg)}</b>)`;
+        const rest = alg.slice(1), t2 = body.slice(body.length - rest.length);
+        const pre2 = body.slice(0, body.length - rest.length);
+        if (alg[0].base === 'U' && RC.format(t2) === RC.format(rest)) {
+          if (!pre2.length) parts.push(`l'algo du ${link} sans son premier U : ici la paire est déjà au bon endroit`);
+          else parts.push(`<b>${RC.format(pre2)}</b> : préparation, qui contient déjà le premier U de l'algo · <b>${RC.format(rest)}</b> : la suite de l'algo du ${link}`);
+        } else parts.push(`préparation puis l'algo du ${link}, collés ensemble : des U s'annulent ou se combinent`);
+      }
+      return `<p class="mute" style="font-size:13px;margin:8px 0">${parts.join(' · ')}.${s.bonus.length ? ` <span class="good">Bonus : la paire ${s.bonus.join(', ')} est résolue en même temps !</span>` : ''}</p>`;
+    }
+    let p = null;
+    const segAt = i => { let j = 0; R.segs.forEach((s, k) => { if (i >= s.from) j = k; }); return j; };
+    const piecesFor = j => {
+      const on = new Set(SOLVE.CROSS);
+      RC.CUBIES.forEach((c, i) => { if (c.type === 'center') on.add(i); });
+      for (let k = 1; k <= j && k < R.segs.length; k++) {
+        const st = R.segs[k].step;
+        [st.pair, ...st.bonus].forEach(n => { const sl = SOLVE.SLOTS4.find(x => x.name === n); on.add(sl.corner); on.add(sl.edge); });
+      }
+      return on;
+    };
+    let curSeg = -1;
+    const sync = () => {
+      const i = p.index, j = segAt(Math.min(i, R.all.length - 1));
+      $$('#trSol [data-gi]').forEach(el => { const g = +el.dataset.gi; el.classList.toggle('done', g < i); el.classList.toggle('cur', !!p.anim && g === i); });
+      $$('#trSol [data-seg]').forEach(el => el.classList.toggle('on', +el.dataset.seg === j));
+      $('#trPhase').textContent = j === 0 ? 'Croix' : 'Paire ' + j + '/4';
+      if (j !== curSeg) {
+        curSeg = j;
+        const on = piecesFor(j);
+        p.opts.mask = i2 => on.has(i2);
+        p.rx = j === 0 ? 32 : -26; p.applyView();
+        p.setCube(p.cube);
+      }
+    };
+    const jump = j => {
+      p.pause(); p.stop();
+      p.index = R.segs[j].from; curSeg = -1;
+      p.setCube(R.start.clone().apply(R.all.slice(0, p.index)));
+      sync();
+      setTimeout(() => p.play(), 350);
+    };
+    if (TR.show.sol) {
+      p = makePlayer($('#trCube'), { rx: 32, ry: -34 });
+      p.tokens = R.all; p.caseCube = R.start.clone(); p.reset();
+      p.opts.onStep = sync;
+      const origAnim = p.animate.bind(p);
+      p.animate = (tok, cb) => { origAnim(tok, cb); sync(); };
+      const origReset = p.reset.bind(p);
+      p.reset = () => { curSeg = -1; origReset(); };
+      const playBtn = $('[data-act=play]');
+      p.onPlay = on => { playBtn.innerHTML = on ? ICON.pause : ICON.play; };
+      sync();
+    }
+    view.onclick = e => {
+      const b = e.target.closest('[data-tr],[data-act],[data-jump],[data-pick]');
+      if (!b) return;
+      if (b.dataset.pick) { TR.pick = +b.dataset.pick; trainSolve(); killPlayers(); trainCross(box); return; }
+      if (b.dataset.jump) { jump(+b.dataset.jump); $('#trCube').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      switch (b.dataset.tr || b.dataset.act) {
+        case 'new': TR.scr = RC.scramble(20); TR.pick = 0; trainSolve(); killPlayers(); trainCross(box); break;
+        case 'check': TR.show.check = !TR.show.check; store.set('trShow', TR.show); killPlayers(); trainCross(box); break;
+        case 'sol': TR.show.sol = !TR.show.sol; store.set('trShow', TR.show); killPlayers(); trainCross(box); if (TR.show.sol) $('#trSol').scrollIntoView({ behavior: 'smooth' }); break;
+        case 'speed': {
+          const sp = [0.5, 1, 1.5, 2]; settings.speed = sp[(sp.indexOf(settings.speed) + 1) % sp.length];
+          store.set('settings', settings); p.opts.speed = settings.speed; b.textContent = settings.speed + '×'; break;
+        }
+        case 'play': p.playing ? p.pause() : p.play(); break;
+        case 'next': p.pause(); p.stepFwd(); break;
+        case 'prev': p.pause(); p.stepBack(); break;
+        case 'reset': p.reset(); break;
+      }
+    };
   }
 
   /* ---------- Chrono ---------- */

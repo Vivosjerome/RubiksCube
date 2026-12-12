@@ -804,6 +804,8 @@
       </div>
       <div id="trCheck" ${TR.show.check ? '' : 'hidden'}>
         <div class="group-title"><h3>Ton cube doit ressembler à ça</h3><span>sinon, un mouvement est faux</span></div>
+        <div class="stage"><div class="scene" id="trScrCube"></div><span class="hint">glisse pour le tourner · double-tap = recentrer</span></div>
+        <p class="mute" style="font-size:13px;text-align:center;margin:8px 0">Tiens-le comme le tien : jaune en haut, vert devant. Fais glisser pour voir le dessous et l'arrière.</p>
         <div class="netbox">${netSVG(TR.scr)}</div>
         <p class="mute" style="font-size:13px;text-align:center">Patron : la croix du milieu est vue de face (jaune en haut, blanc en bas, vert au centre).</p>
       </div>
@@ -889,6 +891,7 @@
       sync();
       setTimeout(() => p.play(), 350);
     };
+    if (TR.show.check) makePlayer($('#trScrCube'), { rx: -26, ry: -34 }).setCube(R.start);
     if (TR.show.sol) {
       p = makePlayer($('#trCube'), { rx: 32, ry: -34 });
       p.tokens = R.all; p.caseCube = R.start.clone(); p.reset();
@@ -944,14 +947,17 @@
     return s + '</svg>';
   }
   PAGES.timer = function () {
+    T.player = null;
     view.innerHTML = `
       <div class="head hide-run"><div><div class="eyebrow">Entraînement</div><h1>Chrono</h1></div>
         <label class="toggle"><input type="checkbox" id="insp" ${settings.insp ? 'checked' : ''}> Inspection 15 s</label></div>
       <div class="card hide-run" style="margin-bottom:12px">
         <div class="scramble" id="scr"></div>
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px">
-          <button class="btn small" data-t="new">Nouveau mélange</button><button class="btn small" data-t="net">Voir le patron</button></div>
-        <div id="netBox" hidden style="margin-top:12px"></div>
+          <button class="btn small" data-t="new">Nouveau mélange</button><button class="btn small" data-t="net">Voir le cube</button></div>
+        <div id="netBox" hidden style="margin-top:12px">
+          <div class="stage"><div class="scene" id="timCube"></div><span class="hint">glisse pour le tourner</span></div>
+          <div id="timNet" style="margin-top:10px"></div></div>
       </div>
       <div class="timer-zone" id="tz"><div class="time" id="time">0.00</div><div class="mute hide-run" id="tzHint" style="margin-top:10px;font-size:13px">Maintiens appuyé, relâche pour lancer · Espace sur ordinateur</div></div>
       <div class="stats hide-run" style="margin-top:12px" id="stats"></div>
@@ -965,7 +971,11 @@
     view.onclick = e => {
       const b = e.target.closest('[data-t],[data-ti]'); if (!b) return;
       if (b.dataset.t === 'new') { T.scr = RC.scramble(20); drawTimer(); }
-      if (b.dataset.t === 'net') { const n = $('#netBox'); n.hidden = !n.hidden; }
+      if (b.dataset.t === 'net') {
+        const n = $('#netBox'); n.hidden = !n.hidden;
+        b.textContent = n.hidden ? 'Voir le cube' : 'Cacher le cube';
+        if (!n.hidden && !T.player) { T.player = makePlayer($('#timCube'), { rx: -26, ry: -34 }); drawTimer(); }
+      }
       if (b.dataset.t === 'clear' && confirm('Effacer tous les temps ?')) { T.times = []; store.set('times', T.times); drawTimer(); }
       if (b.dataset.ti != null) timeSheet(+b.dataset.ti);
     };
@@ -974,7 +984,8 @@
   function drawTimer() {
     if (!$('#scr')) return;
     $('#scr').textContent = T.scr;
-    $('#netBox').innerHTML = netSVG(T.scr);
+    $('#timNet').innerHTML = netSVG(T.scr);
+    if (T.player && players.includes(T.player)) T.player.setCube(new RC.Cube().apply(T.scr));
     const best = T.times.length ? Math.min(...T.times.map(val)) : null;
     const mean = T.times.length ? T.times.map(val).filter(v => v !== Infinity) : [];
     $('#stats').innerHTML = [['Meilleur', best], ['ao5', avg(5)], ['ao12', avg(12)], ['Moyenne', mean.length ? mean.reduce((a, b) => a + b, 0) / mean.length : null]]

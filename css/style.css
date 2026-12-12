@@ -247,3 +247,4 @@ body.running .timer-zone .time { font-size: clamp(64px, 24vw, 140px); }
 .crosssteps li { margin: 3px 0; }
 .crosssteps b { font-family: ui-monospace, Menlo, Consolas, monospace; display: inline-block; min-width: 28px; }
 .rotc { color: #ffd36b; }
+.crosstips summary { cursor: pointer; } .crosstips ol { padding-left: 20px; margin: 10px 0 0; color: #c9cfdc; } .crosstips li { margin: 8px 0; }

@@ -1,11 +1,11 @@
 /* Moteur du Rubik's Cube : modèle par cubies (matrices de rotation entières).
-   Repère : x = droite (R), y = haut (U), z = avant (F). Couleurs : U jaune, D blanc, F vert, B bleu, R rouge, L orange. */
+   Repère : x = droite (R), y = haut (U), z = avant (F). Couleurs : U jaune, D blanc, F vert, B bleu, R orange, L rouge (schéma standard : blanc en haut + vert devant = rouge à droite). */
 (function (root) {
   'use strict';
 
   const FACES = ['U', 'D', 'F', 'B', 'R', 'L'];
   const NORMAL = { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] };
-  const COLORS = { U: '#ffd500', D: '#ffffff', F: '#00a651', B: '#0d5bd7', R: '#d4122b', L: '#ff6a00' };
+  const COLORS = { U: '#ffd500', D: '#ffffff', F: '#00a651', B: '#0d5bd7', R: '#ff6a00', L: '#d4122b' };
   const I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
   function faceOf(n) {

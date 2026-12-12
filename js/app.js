@@ -342,13 +342,13 @@
     view.innerHTML = `
       <div class="head"><div><div class="eyebrow">Fridrich</div><h1>La méthode CFOP</h1></div></div>
       <div class="prose">
-        <p>CFOP résout le cube couche par couche en 4 étapes : <b>C</b>roix, <b>F</b>2L, <b>O</b>LL, <b>P</b>LL. Convention de l'app : <b>croix blanche en bas</b>, jaune en haut, vert devant, rouge à droite.</p>
+        <p>CFOP résout le cube couche par couche en 4 étapes : <b>C</b>roix, <b>F</b>2L, <b>O</b>LL, <b>P</b>LL. Convention de l'app : <b>croix blanche en bas</b>, jaune en haut, vert devant, orange à droite.</p>
 
         <h2>1. La croix <span class="mute" style="font-size:14px">(intuitive)</span></h2>
         <p>Place les 4 arêtes blanches autour du centre blanc, chacune alignée avec son centre de côté.</p>
         <ul>
           <li>Fais-la <b>directement en bas</b>, pas en haut puis retournée : tu gagnes du temps et tu vois mieux la suite.</li>
-          <li>Ordre des couleurs autour du blanc (vu d'en haut) : vert → rouge → bleu → orange.</li>
+          <li>Avec jaune en haut et vert devant : <b>orange à droite, rouge à gauche</b>, bleu derrière. En faisant le tour vers la droite : vert → orange → bleu → rouge. (Blanc en haut et vert devant : c'est l'inverse, rouge à droite.)</li>
           <li>Pendant les 15 s d'inspection, planifie la croix entière (8 mouvements max, en général 5 à 6).</li>
           <li>Arête blanche en haut, blanc vers le haut : aligne-la avec son centre puis fais un demi-tour (ex. <span class="kbd">F2</span>).</li>
           <li>Arête en couche du milieu : un seul quart de tour la ramène en bas (ex. <span class="kbd">R'</span> ou <span class="kbd">F</span>), en faisant attention aux arêtes déjà placées.</li>
@@ -802,6 +802,17 @@
           <button class="btn ${TR.show.check ? '' : 'primary'}" data-tr="check">${TR.show.check ? 'Cacher' : 'Vérifier mon cube'}</button>
         </div>
       </div>
+      <details class="card prose crosstips" style="margin-top:12px"><summary><b>💡 Astuces pour faire la croix facilement</b></summary>
+        <ol>
+          <li><b>Pense « entre elles », pas « avec les centres ».</b> Blanc en bas, vert devant : l'arête blanc-<b>orange</b> va à droite de blanc-vert, blanc-<b>bleu</b> en face de blanc-vert, blanc-<b>rouge</b> à gauche. Place-les bien entre elles ; un dernier <span class="kbd">D</span>, <span class="kbd">D'</span> ou <span class="kbd">D2</span> aligne tout d'un coup.</li>
+          <li><b>Arête en haut, blanc vers le haut</b> (le plus facile) : tourne <span class="kbd">U</span> jusqu'à ce qu'elle soit au-dessus de son centre, puis un demi-tour : <span class="kbd">F2</span>, <span class="kbd">R2</span>, <span class="kbd">L2</span> ou <span class="kbd">B2</span>.</li>
+          <li><b>Arête en haut, blanc sur le côté</b> (retournée) : tourne <span class="kbd">U</span> pour que le blanc soit sur la face de sa couleur (ex. blanc-vert : blanc tourné vers toi, au-dessus du centre vert), puis <span class="kbd">U' R' F R</span> (ou <span class="kbd">U L F' L'</span>). Le R' puis R remet en place ce qu'il a bougé. Côté orange (à droite), même geste : <span class="kbd">U' B' R B</span>.</li>
+          <li><b>Arête au milieu</b> (couche du milieu) : un seul quart de tour la descend (ex. <span class="kbd">R</span>, <span class="kbd">F'</span>). Si ça déplace une arête déjà placée, tourne d'abord <span class="kbd">D</span> pour la mettre à l'abri, puis remets-la.</li>
+          <li><b>Arête en bas mais fausse</b> : sors-la (<span class="kbd">F2</span> ou <span class="kbd">F</span>) et remets-la comme ci-dessus.</li>
+          <li><b>Commence par les 2 arêtes les plus faciles</b> : souvent une est déjà en bas ou une autre est en haut, blanc vers le haut.</li>
+          <li><b>Exercice</b> : avant de toucher « Voir la solution », cherche ta croix de tête (8 coups max), fais-la, puis compare avec la solution la plus courte. Petit à petit, tu verras les mêmes astuces revenir.</li>
+        </ol>
+      </details>
       <div id="trCheck" ${TR.show.check ? '' : 'hidden'}>
         <div class="group-title"><h3>Ton cube doit ressembler à ça</h3><span>sinon, un mouvement est faux</span></div>
         <div class="stage"><div class="scene" id="trScrCube"></div><span class="hint">glisse pour le tourner · double-tap = recentrer</span></div>

@@ -6,7 +6,7 @@
   const { Cube, CUBIES, NORMAL, MOVES, ROTATIONS, ROT_INDEX, parse, format, mulVec, mulMat, faceOf } = RC;
 
   const rotQ = (axis, q) => RC.rotMat(axis, q * Math.PI / 2).map(Math.round);
-  const FACE_NAME = { U: 'jaune', D: 'blanc', F: 'vert', B: 'bleu', R: 'rouge', L: 'orange' };
+  const FACE_NAME = { U: 'jaune', D: 'blanc', F: 'vert', B: 'bleu', R: 'orange', L: 'rouge' };
   const T = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
   const ID = RC.I.join();
 
